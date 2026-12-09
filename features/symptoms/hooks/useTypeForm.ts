@@ -3,6 +3,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
 
 import { archiveType, createType, getType, updateType } from '../repository';
+import { toast } from '@/features/feedback/feedback';
 
 export function useTypeForm(id?: number) {
   const db = useSQLiteContext();
@@ -29,12 +30,14 @@ export function useTypeForm(id?: number) {
     if (!canSave) return;
     if (id) await updateType(db, id, name.trim(), jointDetails);
     else await createType(db, name.trim(), jointDetails);
+    toast.success('Symptom gespeichert');
     router.back();
   };
 
   const archive = async () => {
     if (!id) return;
     await archiveType(db, id);
+    toast.deleted('Symptom archiviert');
     router.back();
   };
 

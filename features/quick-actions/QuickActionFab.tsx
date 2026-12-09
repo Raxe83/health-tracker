@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import { SpeedDial, type SpeedDialAction } from '@/components/ui/SpeedDial';
 import { useSymptomTypes } from '@/features/symptoms/hooks/useSymptoms';
 import { useStartFree } from '@/features/workout/hooks/useStartFree';
+import { FloatingShortcuts } from './FloatingShortcuts';
 import { ICONS, symptomIcon } from './icons';
 
 export type QuickActionTab = 'home' | 'training' | 'nutrition' | 'log' | 'account';
@@ -68,5 +69,5 @@ export function QuickActionFab({ tab }: { tab: QuickActionTab }) {
       ];
   }
 
-  return <SpeedDial actions={actions} caption={caption} />;
+  return <SpeedDial actions={actions} caption={caption} extras={<FloatingShortcuts />} />;
 }

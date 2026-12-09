@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { calculateGoal } from '../calc';
 import { getGoal, getProfile, saveGoal, saveProfile } from '../goalRepository';
 import type { GoalKind, Macros, NutritionProfile, Sex } from '../types';
+import { toast } from '@/features/feedback/feedback';
 
 const DEFAULT_PROFILE: NutritionProfile = {
   weightKg: 80,
@@ -45,6 +46,7 @@ export function useGoalForm() {
   const save = async () => {
     if (!goal) return;
     await Promise.all([saveGoal(db, goal), saveProfile(db, profile)]);
+    toast.success('Ernährungsziele gespeichert');
     router.back();
   };
 

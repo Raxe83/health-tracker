@@ -1,7 +1,8 @@
 import * as Haptics from 'expo-haptics';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 
 import { colors, radius, spacing, typography } from '@/constants/theme';
+import { PressableScale } from './PressableScale';
 
 type Variant = 'primary' | 'secondary' | 'tertiary' | 'danger';
 type Size = 'md' | 'sm';
@@ -30,23 +31,18 @@ export function Button({ label, onPress, variant = 'primary', size = 'md', icon,
   };
 
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={handlePress}
-      style={({ pressed }) => [
-        styles.base,
-        size === 'sm' && styles.sizeSm,
-        styles[variant],
-        pressed && styles.pressed,
-        disabled && styles.disabled,
-      ]}>
+      scaleTo={0.96}
+      style={[styles.base, size === 'sm' && styles.sizeSm, styles[variant], disabled && styles.disabled]}>
       {icon ? <Text style={[styles.icon, styles[`${variant}Text` as const]]}>{icon}</Text> : null}
       <Text style={[styles.label, size === 'sm' && styles.labelSm, styles[`${variant}Text` as const]]}>
         {label}
       </Text>
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -65,7 +61,6 @@ const styles = StyleSheet.create({
   secondary: { backgroundColor: colors.surfaceRaised, borderWidth: 1, borderColor: colors.borderStrong },
   tertiary: { backgroundColor: 'transparent', paddingHorizontal: spacing.md },
   danger: { backgroundColor: 'transparent', borderWidth: 1, borderColor: colors.danger },
-  pressed: { opacity: 0.75 },
   disabled: { opacity: 0.4 },
   label: { ...typography.bodyStrong, fontSize: 16 },
   labelSm: { fontSize: 14 },

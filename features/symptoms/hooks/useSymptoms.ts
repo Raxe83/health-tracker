@@ -23,3 +23,16 @@ export function useDailyTrend(typeId: number | undefined, days: number): DailyMa
   const load = useCallback(() => dailyMax(db, typeId, lastDays(days)), [db, typeId, days]);
   return useFocusLoad<DailyMax[]>([], load);
 }
+
+export type TypeTrend = { type: SymptomType; trend: DailyMax[] };
+
+/** Verlauf je Symptom getrennt: Höchster Wert pro Tag für jedes aktive Symptom einzeln. */
+export function useTrendByType(days: number): TypeTrend[] {
+  const db = useSQLiteContext();
+  const load = useCallback(async () => {
+    const types = await listTypes(db);
+    const range = lastDays(days);
+    return Promise.all(types.map(async (type) => ({ type, trend: await dailyMax(db, type.id, range) })));
+  }, [db, days]);
+  return useFocusLoad<TypeTrend[]>([], load);
+}

@@ -2,13 +2,23 @@ import type { SymbolViewProps } from 'expo-symbols';
 
 type SymbolName = Exclude<SymbolViewProps['name'], string>;
 
-const symbol = (ios: NonNullable<SymbolName['ios']>, android: NonNullable<SymbolName['android']>): SymbolName => ({
+/** Symbol mit iOS- und Android-Namen. Android-Namen müssen in expo-symbols/build/android/symbols.json stehen. */
+export const symbol = (ios: NonNullable<SymbolName['ios']>, android: NonNullable<SymbolName['android']>): SymbolName => ({
   ios,
   android,
   web: android,
 });
 
 export const ICONS = {
+  search: symbol('magnifyingglass', 'search'),
+  info: symbol('info.circle', 'info'),
+  swap: symbol('arrow.left.arrow.right', 'swap_horiz'),
+  move: symbol('arrow.up.arrow.down', 'swap_vert'),
+  skip: symbol('forward.end.fill', 'skip_next'),
+  note: symbol('note.text', 'sticky_note_2'),
+  minus: symbol('minus', 'remove'),
+  plus: symbol('plus', 'add'),
+  drag: symbol('line.3.horizontal', 'drag_handle'),
   meal: symbol('fork.knife', 'restaurant'),
   body: symbol('scalemass.fill', 'monitor_weight'),
   profile: symbol('person.fill', 'person'),
@@ -28,6 +38,21 @@ export const ICONS = {
   calf: symbol('ruler', 'square_foot'),
   knee: symbol('figure.walk', 'orthopedics'),
   newSymptom: symbol('plus.circle.fill', 'add_circle'),
+  history: symbol('clock.arrow.circlepath', 'history'),
+  trend: symbol('chart.bar.fill', 'bar_chart'),
+  line: symbol('chart.xyaxis.line', 'show_chart'),
+  trophy: symbol('trophy.fill', 'emoji_events'),
+  calendar: symbol('calendar', 'calendar_today'),
+  streak: symbol('flame.fill', 'whatshot'),
+  symptom: symbol('heart.text.square.fill', 'monitor_heart'),
+  notes: symbol('note.text', 'edit_note'),
+  update: symbol('arrow.down.circle.fill', 'system_update'),
+  backup: symbol('externaldrive.fill', 'backup'),
+  restart: symbol('arrow.counterclockwise', 'restart_alt'),
+  chevron: symbol('chevron.right', 'chevron_right'),
+  check: symbol('checkmark.circle.fill', 'check_circle'),
+  bolt: symbol('bolt.fill', 'bolt'),
+  timer: symbol('timer', 'timer'),
 };
 
 /** Symptome legt der Nutzer selbst an, daher wird das Symbol aus dem Namen abgeleitet. */

@@ -6,7 +6,11 @@ import { TabScreen } from '@/components/TabScreen';
 import { Button } from '@/components/ui/Button';
 import { Card, CardHeader, SectionTitle } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { colors, typography } from '@/constants/theme';
+import { HeroCard } from '@/components/ui/HeroCard';
+import { IconBadge } from '@/components/ui/IconBadge';
+import { ScreenTitle } from '@/components/ui/ScreenTitle';
+import { ampel, colors, spacing, typography } from '@/constants/theme';
+import { ICONS } from '@/features/quick-actions/icons';
 import { PlanCard } from '@/features/training/components/PlanCard';
 import { usePlans } from '@/features/training/hooks/useTraining';
 import { SessionRow } from '@/features/workout/components/SessionRow';
@@ -27,16 +31,23 @@ export default function TrainingScreen() {
 
   return (
     <TabScreen tab="training">
+      <ScreenTitle sub={weekRange()} title="Dein Training" />
+
       {active && (
-        <Card hero>
-          <CardHeader sub="Dort weitermachen, wo du aufgehört hast" title="Laufendes Training" />
-          <Text style={styles.activeName}>{active.name}</Text>
+        <HeroCard glow={ampel.good}>
+          <View style={styles.activeHead}>
+            <IconBadge icon={ICONS.timer} shape="square" size={44} />
+            <View style={styles.activeText}>
+              <Text style={styles.overline}>Läuft gerade</Text>
+              <Text numberOfLines={1} style={styles.activeName}>{active.name}</Text>
+            </View>
+          </View>
           <Button
             icon="▶"
             label="Fortsetzen"
             onPress={() => router.push({ pathname: '/workout/[id]', params: { id: String(active.id) } })}
           />
-        </Card>
+        </HeroCard>
       )}
 
       <WeekCard data={week} />
@@ -48,6 +59,7 @@ export default function TrainingScreen() {
               <Button label="Neu" onPress={() => router.push('/plan-form')} size="sm" variant="tertiary" />
             ) : undefined
           }
+          icon={ICONS.plan}
           sub={plans.length === 0 ? undefined : `${plans.length} ${plans.length === 1 ? 'Plan' : 'Pläne'}`}
           title="Trainingspläne"
         />
@@ -55,7 +67,7 @@ export default function TrainingScreen() {
           <EmptyState
             action={<Button label="Plan anlegen" onPress={() => router.push('/plan-form')} />}
             body="Lege deinen ersten Trainings- oder Reha-Plan an, oder lass dir vom AI-Planer einen vorschlagen."
-            glyph="🏋"
+            icon={ICONS.plan}
             title="Noch kein Plan"
           />
         ) : (
@@ -97,10 +109,23 @@ export default function TrainingScreen() {
   );
 }
 
+const MONTHS = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
+
+/** "7. bis 13. Dez" für die laufende Woche von Montag bis Sonntag. */
+function weekRange(): string {
+  const now = new Date();
+  const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7));
+  const sunday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6);
+  const from = monday.getMonth() === sunday.getMonth() ? `${monday.getDate()}.` : `${monday.getDate()}. ${MONTHS[monday.getMonth()]}`;
+  return `Woche vom ${from} bis ${sunday.getDate()}. ${MONTHS[sunday.getMonth()]}`;
+}
+
 const styles = StyleSheet.create({
-  activeName: { ...typography.h3, color: colors.text },
+  recent: { gap: 6, paddingHorizontal: 4 },
+  activeHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  activeText: { flex: 1, gap: 2 },
+  overline: { ...typography.overline, color: ampel.good },
+  activeName: { ...typography.h2, color: colors.text },
   // Interne Liste aus Plan-Karten innerhalb der Rahmen-Karte, eng gestapelt.
   list: { gap: 10 },
-  // Verlauf bewusst ohne Karte, damit er hinter Woche und Plänen zurücktritt.
-  recent: { gap: 6, paddingHorizontal: 4 },
 });

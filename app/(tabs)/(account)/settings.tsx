@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
-import { Alert, StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 
 
 import { Button } from '@/components/ui/Button';
@@ -13,6 +13,7 @@ import { colors } from '@/constants/theme';
 import { testApiKey } from '@/features/nutrition/aiMeal';
 import { clearApiKey, getApiKey, saveApiKey } from '@/features/settings/apiKey';
 import { getPainThreshold, setPainThreshold } from '@/features/settings/settingsRepository';
+import { dialog, toast } from '@/features/feedback/feedback';
 
 export default function SettingsScreen() {
   const db = useSQLiteContext();
@@ -41,6 +42,7 @@ export default function SettingsScreen() {
   const save = async () => {
     await setPainThreshold(db, Math.min(10, Math.max(1, threshold ?? 4)));
     if (keyInput.trim()) await saveApiKey(keyInput);
+    toast.success('Einstellungen gespeichert');
     router.back();
   };
 
@@ -48,17 +50,17 @@ export default function SettingsScreen() {
   const checkKey = async () => {
     const key = keyInput.replace(/\s+/g, '') || (await getApiKey()) || '';
     if (!key) {
-      Alert.alert('Kein Key', 'Trage zuerst einen Key ein.');
+      dialog('Kein Key', 'Trage zuerst einen Key ein.');
       return;
     }
     const problem = await testApiKey(key);
     // Nur Länge und Rand des Keys zeigen, damit man alten und neuen Key unterscheiden kann.
     const info = `Geprüfter Key: ${key.length} Zeichen, Anfang ${key.slice(0, 3)}, Ende ${key.slice(-3)}`;
-    Alert.alert(problem ? 'Key funktioniert nicht' : 'Key funktioniert', `${problem ?? 'Google hat den Key akzeptiert.'}\n\n${info}`);
+    dialog(problem ? 'Key funktioniert nicht' : 'Key funktioniert', `${problem ?? 'Google hat den Key akzeptiert.'}\n\n${info}`);
   };
 
   const removeKey = () =>
-    Alert.alert('API-Key entfernen?', 'Die Foto-AI funktioniert danach nicht mehr, bis du einen neuen Key einträgst.', [
+    dialog('API-Key entfernen?', 'Die Foto-AI funktioniert danach nicht mehr, bis du einen neuen Key einträgst.', [
       { text: 'Abbrechen', style: 'cancel' },
       {
         text: 'Entfernen',
@@ -66,6 +68,7 @@ export default function SettingsScreen() {
         onPress: async () => {
           await clearApiKey();
           setHasKey(false);
+          toast.deleted('API-Key entfernt');
         },
       },
     ]);

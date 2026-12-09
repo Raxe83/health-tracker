@@ -1,7 +1,7 @@
 import * as Haptics from 'expo-haptics';
 import { useFocusEffect } from 'expo-router';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
-import { useCallback, useState } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { colors, radius, spacing } from '@/constants/theme';
@@ -17,12 +17,14 @@ export type SpeedDialAction = {
 type Props = {
   actions: SpeedDialAction[];
   caption?: string;
+  /** Weitere Buttons über dem FAB, solange das Menü zu ist. */
+  extras?: ReactNode;
 };
 
 const FAB_SIZE = 60;
 
 /** Schwebender Button unten rechts, öffnet ein Menü mit Schnellaktionen. */
-export function SpeedDial({ actions, caption }: Props) {
+export function SpeedDial({ actions, caption, extras }: Props) {
   const [mounted, setMounted] = useState(false);
   const [open, setOpen] = useState(false);
   const [progress] = useState(() => new Animated.Value(0));
@@ -73,6 +75,7 @@ export function SpeedDial({ actions, caption }: Props) {
       )}
 
       <View pointerEvents="box-none" style={styles.stack}>
+        {!mounted && extras}
         {mounted && (
           <Animated.View style={[styles.menu, { opacity: progress, transform: [{ translateY: lift }] }]}>
             {caption ? <Text style={styles.caption}>{caption}</Text> : null}

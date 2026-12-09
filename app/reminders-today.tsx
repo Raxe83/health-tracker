@@ -1,64 +1,116 @@
-import { useRouter } from 'expo-router';
+import { SymbolView } from 'expo-symbols';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 
-import { ampel, colors, spacing, typography } from '@/constants/theme';
-import { timeLabel } from './logic';
-import { useTodayReminders } from './useTodayReminders';
+import { Button } from '@/components/ui/Button';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { ProgressFill } from '@/components/ui/ProgressFill';
+import { SheetGrabber } from '@/components/ui/SheetGrabber';
+import { ampel, colors, radius, spacing, typography } from '@/constants/theme';
+import { toast } from '@/features/feedback/feedback';
+import { timeLabel } from '@/features/reminders/logic';
+import { useTodayReminders } from '@/features/reminders/useTodayReminders';
+import { useLeaveModal } from '@/hooks/useLeaveModal';
 
-/** Dezente Checkliste der heutigen Erinnerungen ohne Karte. Ohne Erinnerungen bleibt sie unsichtbar. */
-export function ReminderCard() {
-  const router = useRouter();
-  const { total, due, isDone, toggle } = useTodayReminders();
-  if (total === 0) return null;
+const CHECK = { ios: 'checkmark', android: 'check', web: 'check' } as const;
+
+/** Sheet hinter dem Glocken-Button: die heute fälligen Erinnerungen zum Abhaken. */
+export default function RemindersTodaySheet() {
+  const leave = useLeaveModal();
+  const { due, isDone, toggle } = useTodayReminders();
   const doneCount = due.filter((r) => isDone(r.id)).length;
-  const status = due.length === 0 ? 'heute nichts' : `${doneCount} von ${due.length}`;
+
+  const press = async (id: number) => {
+    const finishing = !isDone(id) && doneCount === due.length - 1;
+    await toggle(id);
+    if (finishing) toast.success('Alles erledigt für heute');
+  };
 
   return (
-    <View style={styles.wrap}>
+    <View style={styles.content}>
+      <SheetGrabber />
       <View style={styles.head}>
-        <Text style={styles.heading}>Erinnerungen · {status}</Text>
-        <Pressable accessibilityRole="button" hitSlop={12} onPress={() => router.push('/reminders')}>
-          <Text style={styles.link}>Alle</Text>
-        </Pressable>
+        <Text style={styles.title}>Erinnerungen heute</Text>
+        <Text style={styles.sub}>{due.length === 0 ? 'Heute steht nichts an' : `${doneCount} von ${due.length} erledigt`}</Text>
       </View>
-      {due.map((r) => {
+      {due.length > 0 && (
+        <View style={styles.track}>
+          <ProgressFill ratio={doneCount / due.length} style={styles.fill} />
+        </View>
+      )}
+
+      {due.length === 0 && (
+        <EmptyState
+          body="Für heute sind keine Erinnerungen geplant. Neue legst du unter Erinnerungen an."
+          compact
+          icon={CHECK}
+          title="Alles ruhig"
+        />
+      )}
+
+      {due.map((r, i) => {
         const done = isDone(r.id);
         return (
-          <Pressable
-            accessibilityLabel={r.title}
-            accessibilityRole="checkbox"
-            accessibilityState={{ checked: done }}
-            key={r.id}
-            onPress={() => toggle(r.id)}
-            style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
-            <View style={[styles.box, done && styles.boxOn]}>{done && <Text style={styles.tick}>✓</Text>}</View>
-            <Text numberOfLines={1} style={[styles.title, done && styles.off]}>
-              {r.title}
-              {r.note ? <Text style={styles.note}>  {r.note}</Text> : null}
-            </Text>
-            <Text style={styles.time}>{timeLabel(r.hour, r.minute)}</Text>
-          </Pressable>
+          <Animated.View entering={FadeInDown.delay(50 * i).duration(240)} key={r.id}>
+            <Pressable
+              accessibilityLabel={r.title}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: done }}
+              onPress={() => press(r.id)}
+              style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
+              <View style={[styles.box, done && styles.boxOn]}>
+                {done && <SymbolView name={CHECK} size={16} tintColor={colors.bg} />}
+              </View>
+              <View style={styles.text}>
+                <Text numberOfLines={1} style={[styles.rowTitle, done && styles.off]}>
+                  {r.title}
+                </Text>
+                {r.note ? (
+                  <Text numberOfLines={1} style={styles.sub}>
+                    {r.note}
+                  </Text>
+                ) : null}
+              </View>
+              <Text style={styles.time}>{timeLabel(r.hour, r.minute)}</Text>
+            </Pressable>
+          </Animated.View>
         );
       })}
+
+      <Button label="Alle Erinnerungen verwalten" onPress={() => leave('/reminders')} size="sm" variant="tertiary" />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { paddingHorizontal: spacing.xs },
-  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  heading: { ...typography.caption, color: colors.textSubtle },
-  link: { ...typography.caption, color: colors.textMuted },
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 40 },
+  content: { padding: spacing.lg, paddingTop: 0, gap: spacing.sm, paddingBottom: spacing.xl },
+  head: { gap: 2 },
+  title: { ...typography.h2, color: colors.text },
+  sub: { ...typography.caption, color: colors.textMuted },
+  track: { height: 6, borderRadius: radius.pill, backgroundColor: colors.surfaceRaised, overflow: 'hidden', marginBottom: spacing.sm },
+  fill: { borderRadius: radius.pill, backgroundColor: ampel.good },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    minHeight: 56,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.lg,
+    backgroundColor: colors.surfaceRaised,
+  },
   pressed: { opacity: 0.7 },
   box: {
-    width: 18, height: 18, borderRadius: 5, borderWidth: 1.5, borderColor: colors.borderStrong,
-    alignItems: 'center', justifyContent: 'center',
+    width: 26,
+    height: 26,
+    borderRadius: radius.pill,
+    borderWidth: 2,
+    borderColor: colors.borderStrong,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   boxOn: { backgroundColor: ampel.good, borderColor: ampel.good },
-  tick: { color: colors.bg, fontSize: 12, lineHeight: 15, fontWeight: '800' },
-  title: { flex: 1, color: colors.textMuted, fontSize: 14 },
-  off: { color: colors.textSubtle, textDecorationLine: 'line-through' },
-  note: { color: colors.textSubtle, fontSize: 12 },
+  text: { flex: 1, gap: 2 },
+  rowTitle: { ...typography.bodyStrong, color: colors.text },
+  off: { color: colors.textMuted, textDecorationLine: 'line-through' },
   time: { ...typography.caption, color: colors.textSubtle, fontVariant: ['tabular-nums'] },
 });

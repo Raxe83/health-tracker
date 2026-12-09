@@ -1,8 +1,8 @@
 import { useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { Alert } from 'react-native';
 
 import { getActiveSession, startSession } from '../sessionRepository';
+import { dialog } from '@/features/feedback/feedback';
 
 /** Startet einen Plan-Tag als Training. Läuft schon eine Einheit, wird stattdessen die Fortsetzung angeboten. */
 export function useStartPlanDay() {
@@ -12,7 +12,7 @@ export function useStartPlanDay() {
   return async (dayId: number) => {
     const active = await getActiveSession(db);
     if (active) {
-      Alert.alert('Es läuft schon ein Training', active.name, [
+      dialog('Es läuft schon ein Training', active.name, [
         { text: 'Abbrechen', style: 'cancel' },
         {
           text: 'Fortsetzen',

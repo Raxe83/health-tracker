@@ -1,10 +1,13 @@
+import { SymbolView } from 'expo-symbols';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { BarChart, type Bar } from '@/components/charts/BarChart';
-import { Card, SectionTitle } from '@/components/ui/Card';
+import { Card, CardHeader } from '@/components/ui/Card';
+import { HeroCard, StatFooter } from '@/components/ui/HeroCard';
+import { ProgressRing } from '@/components/ui/ProgressRing';
+import { ProgressFill } from '@/components/ui/ProgressFill';
 import { ampel, colors, radius, spacing } from '@/constants/theme';
-import { BodyMap } from '@/features/training/components/BodyMap';
-import { muscleLabel, type MuscleKey } from '@/features/training/muscles';
+import { ICONS } from '@/features/quick-actions/icons';
 import { shortDate } from '@/features/stats/hooks/useStats';
 import { GOAL_WEEKS, type ProgressData } from '../useProgress';
 
@@ -21,42 +24,41 @@ function headline(data: ProgressData): string {
   return left === 1 ? 'Noch eine Einheit bis zum Wochenziel.' : `Noch ${left} Einheiten bis zum Wochenziel.`;
 }
 
+/** Wochenziel als Hero wie der Kalorienring: Ring mit erledigten Einheiten, Rückmeldung daneben, Kennzahlen unten. */
 function Hero({ data }: { data: ProgressData }) {
   const week = data.thisWeek;
-  const ratio = week && week.goal > 0 ? Math.min(1, week.done / week.goal) : 0;
+  const done = week?.done ?? 0;
+  const met = week?.met ?? false;
+  const tone = met ? ampel.good : colors.accent;
+  const volume = data.volumeChange;
   return (
-    <Card>
-      <SectionTitle>Deine Woche</SectionTitle>
-      <Text style={styles.big}>
-        {week?.done ?? 0}
-        <Text style={styles.bigSub}> / {data.goal} Einheiten</Text>
-      </Text>
-      <View style={styles.track}>
-        <View style={[styles.fill, { width: `${ratio * 100}%` }]} />
+    <HeroCard glow={tone}>
+      <View style={styles.heroTop}>
+        <ProgressRing color={tone} colorFrom={met ? '#BBF7D0' : '#E6FF8F'} ratio={data.goal > 0 ? done / data.goal : 0} size={128} stroke={13}>
+          <SymbolView name={met ? ICONS.check : ICONS.exercise} size={18} tintColor={colors.accent} />
+          <Text style={styles.ringValue}>
+            {done}
+            <Text style={styles.ringGoal}>/{data.goal}</Text>
+          </Text>
+          <Text style={styles.caption}>Einheiten</Text>
+        </ProgressRing>
+        <View style={styles.heroText}>
+          <Text style={styles.overline}>Deine Woche</Text>
+          <Text style={styles.text}>{headline(data)}</Text>
+        </View>
       </View>
-      <Text style={styles.text}>{headline(data)}</Text>
-      <View style={styles.facts}>
-        <Fact label="Serie" value={`${data.streak} ${data.streak === 1 ? 'Woche' : 'Wochen'}`} />
-        <Fact
-          label="Volumen"
-          tone={data.volumeChange === null ? undefined : data.volumeChange >= 0 ? 'good' : 'bad'}
-          value={data.volumeChange === null ? '-' : `${data.volumeChange > 0 ? '+' : ''}${data.volumeChange} %`}
-        />
-        <Fact label="Rekorde" value={String(data.records.length)} />
-      </View>
-      <Text style={styles.caption}>Serie: Wochen in Folge mit erreichtem Wochenziel. Volumen im Vergleich zur Vorwoche.</Text>
-    </Card>
-  );
-}
-
-function Fact({ label, value, tone }: { label: string; value: string; tone?: 'good' | 'bad' }) {
-  return (
-    <View style={styles.fact}>
-      <Text style={[styles.factValue, tone === 'good' && { color: ampel.good }, tone === 'bad' && { color: ampel.bad }]}>
-        {value}
-      </Text>
-      <Text style={styles.caption}>{label}</Text>
-    </View>
+      <StatFooter
+        stats={[
+          { label: 'Serie', value: `${data.streak} Wo.` },
+          {
+            label: 'Volumen',
+            value: volume === null ? '-' : `${volume > 0 ? '+' : ''}${volume} %`,
+            color: volume === null ? undefined : volume >= 0 ? ampel.good : ampel.bad,
+          },
+          { label: 'Rekorde', value: String(data.records.length), color: data.records.length > 0 ? colors.accent : undefined },
+        ]}
+      />
+    </HeroCard>
   );
 }
 
@@ -72,7 +74,7 @@ function GoalHistory({ data }: { data: ProgressData }) {
   }));
   return (
     <Card>
-      <SectionTitle>{`Wochenziel, letzte ${GOAL_WEEKS} Wochen`}</SectionTitle>
+      <CardHeader icon={ICONS.trend} title={`Wochenziel, letzte ${GOAL_WEEKS} Wochen`} />
       <BarChart bars={bars} max={max} />
       <Text style={styles.caption}>
         Grün: Ziel erreicht. Gemessen am aktuellen Wochenplan. Der Punkt markiert die laufende Woche.
@@ -85,7 +87,7 @@ function Calendar({ data }: { data: ProgressData }) {
   if (data.heat.length === 0) return null;
   return (
     <Card>
-      <SectionTitle>Trainingskalender</SectionTitle>
+      <CardHeader icon={ICONS.calendar} title="Trainingskalender" />
       <View style={styles.heat}>
         <View style={styles.heatLabels}>
           {WEEKDAY_ROWS.map((label, i) => (
@@ -115,41 +117,8 @@ function Calendar({ data }: { data: ProgressData }) {
   );
 }
 
-function Muscles({ data }: { data: ProgressData }) {
-  const primary = [...data.primary.entries()].sort((a, b) => b[1] - a[1]);
-  const primaryKeys = primary.map(([key]) => key);
-  const secondaryKeys = [...data.secondary.keys()].filter((key) => !data.primary.has(key));
-  const maxSets = Math.max(1, ...primary.map(([, n]) => n));
-  return (
-    <Card>
-      <SectionTitle>Trainierte Muskeln, letzte 7 Tage</SectionTitle>
-      {primary.length === 0 ? (
-        <Text style={styles.caption}>
-          {data.uncounted > 0
-            ? 'Hier zählen nur abgehakte Sätze, und in deinen letzten Einheiten ist keiner abgehakt.'
-            : 'Noch nichts trainiert. Abgehakte Sätze lassen hier die belasteten Muskeln leuchten.'}
-        </Text>
-      ) : (
-        <View style={styles.muscles}>
-          <View style={styles.muscleList}>
-            {primary.slice(0, 6).map(([key, sets]) => (
-              <MuscleBar key={key} label={muscleLabel(key)} ratio={sets / maxSets} sets={sets} />
-            ))}
-          </View>
-          <BodyMap height={150} primary={primaryKeys as MuscleKey[]} secondary={secondaryKeys} />
-        </View>
-      )}
-      {data.uncounted > 0 && (
-        <Text style={styles.caption}>
-          {data.uncounted === 1 ? '1 Einheit fehlt' : `${data.uncounted} Einheiten fehlen`}. Öffne sie unter Training bei
-          Letzte Trainings und zähle die Sätze nach.
-        </Text>
-      )}
-    </Card>
-  );
-}
-
-function MuscleBar({ label, sets, ratio }: { label: string; sets: number; ratio: number }) {
+/** Balken für einen Muskel mit Satzanzahl. */
+export function MuscleBar({ label, sets, ratio }: { label: string; sets: number; ratio: number }) {
   return (
     <View style={styles.muscleRow}>
       <View style={styles.muscleHead}>
@@ -157,7 +126,7 @@ function MuscleBar({ label, sets, ratio }: { label: string; sets: number; ratio:
         <Text style={styles.caption}>{sets} {sets === 1 ? 'Satz' : 'Sätze'}</Text>
       </View>
       <View style={styles.trackSmall}>
-        <View style={[styles.fill, { width: `${Math.max(8, ratio * 100)}%` }]} />
+        <ProgressFill ratio={Math.max(0.08, ratio)} style={styles.fill} />
       </View>
     </View>
   );
@@ -166,7 +135,7 @@ function MuscleBar({ label, sets, ratio }: { label: string; sets: number; ratio:
 function Records({ data }: { data: ProgressData }) {
   return (
     <Card>
-      <SectionTitle>Neue Bestwerte</SectionTitle>
+      <CardHeader icon={ICONS.trophy} title="Neue Bestwerte" />
       {data.records.length === 0 ? (
         <Text style={styles.caption}>
           Noch kein neuer Rekord in den letzten 60 Tagen. Sobald du bei einer Übung schwerer wirst als je zuvor, steht es hier.
@@ -192,11 +161,6 @@ export function WeekProgressCard({ data }: { data: ProgressData }) {
   return data.loaded ? <Hero data={data} /> : null;
 }
 
-/** Belastete Muskeln der letzten 7 Tage für den Heute-Screen. */
-export function MusclesCard({ data }: { data: ProgressData }) {
-  return data.loaded ? <Muscles data={data} /> : null;
-}
-
 /** Langzeit-Grafiken im Account-Tab. Alles wird aus den gespeicherten Einheiten berechnet. */
 export function ProgressSection({ data }: { data: ProgressData }) {
   if (!data.loaded) return null;
@@ -212,16 +176,15 @@ export function ProgressSection({ data }: { data: ProgressData }) {
 const CELL = 18;
 
 const styles = StyleSheet.create({
-  big: { color: colors.text, fontSize: 40, fontWeight: '700' },
-  bigSub: { color: colors.textMuted, fontSize: 16, fontWeight: '500' },
-  track: { height: 12, borderRadius: 6, backgroundColor: colors.surfaceRaised, overflow: 'hidden' },
+  heroTop: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
+  heroText: { flex: 1, gap: spacing.xs },
+  overline: { color: colors.textMuted, fontSize: 11, fontWeight: '600', letterSpacing: 0.5, textTransform: 'uppercase' },
+  ringValue: { color: colors.text, fontSize: 30, fontWeight: '800', fontVariant: ['tabular-nums'], lineHeight: 34, marginTop: 2 },
+  ringGoal: { color: colors.textMuted, fontSize: 16, fontWeight: '600' },
   trackSmall: { height: 6, borderRadius: 3, backgroundColor: colors.surfaceRaised, overflow: 'hidden' },
   fill: { height: '100%', borderRadius: 6, backgroundColor: colors.accent },
   text: { color: colors.text, fontSize: 15, lineHeight: 22 },
   caption: { color: colors.textMuted, fontSize: 12, lineHeight: 17 },
-  facts: { flexDirection: 'row', justifyContent: 'space-around' },
-  fact: { alignItems: 'center', gap: 2 },
-  factValue: { color: colors.text, fontSize: 20, fontWeight: '700' },
   heat: { flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-start' },
   heatLabels: { gap: 3 },
   heatLabel: { color: colors.textMuted, fontSize: 10, height: CELL, lineHeight: CELL },
@@ -231,8 +194,6 @@ const styles = StyleSheet.create({
   cellFuture: { backgroundColor: 'transparent', borderWidth: 1, borderColor: colors.border },
   cellOne: { backgroundColor: colors.accent, opacity: 0.55 },
   cellMany: { backgroundColor: colors.accent },
-  muscles: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  muscleList: { flex: 1, gap: spacing.md },
   muscleRow: { gap: 4 },
   muscleHead: { flexDirection: 'row', justifyContent: 'space-between' },
   muscleName: { color: colors.text, fontSize: 15, fontWeight: '600' },

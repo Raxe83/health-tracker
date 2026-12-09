@@ -63,3 +63,32 @@ export async function replaceExercise(
     await insertExerciseSets(db, sessionId, newOrder, exercise, targets);
   });
 }
+
+/**
+ * Verschiebt eine Übung innerhalb der Einheit an eine neue Position (0 = ganz vorne).
+ * Die Positionen werden danach lückenlos neu vergeben.
+ */
+export async function moveExercise(db: SQLiteDatabase, sessionId: number, fromOrder: number, toIndex: number): Promise<void> {
+  const rows = await db.getAllAsync<{ item_order: number }>(
+    'SELECT DISTINCT item_order FROM workout_set WHERE session_id = ? ORDER BY item_order',
+    [sessionId],
+  );
+  const orders = rows.map((r) => r.item_order);
+  const from = orders.indexOf(fromOrder);
+  const target = Math.max(0, Math.min(toIndex, orders.length - 1));
+  if (from < 0 || from === target) return;
+  const next = [...orders];
+  next.splice(from, 1);
+  next.splice(target, 0, fromOrder);
+  await db.withTransactionAsync(async () => {
+    // Erst auf negative Zwischenwerte, damit sich alte und neue Positionen nicht in die Quere kommen.
+    for (const [index, order] of next.entries()) {
+      await db.runAsync('UPDATE workout_set SET item_order = ? WHERE session_id = ? AND item_order = ?', [
+        -(index + 1),
+        sessionId,
+        order,
+      ]);
+    }
+    await db.runAsync('UPDATE workout_set SET item_order = -item_order - 1 WHERE session_id = ? AND item_order < 0', [sessionId]);
+  });
+}

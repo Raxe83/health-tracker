@@ -1,11 +1,11 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
-import { Alert } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { KeyboardForm } from '@/components/ui/KeyboardForm';
 import { NumberField } from '@/components/ui/NumberField';
 import { usePlanItemForm } from '@/features/training/hooks/usePlanItemForm';
+import { dialog } from '@/features/feedback/feedback';
 
 export default function PlanItemScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -16,7 +16,7 @@ export default function PlanItemScreen() {
   const isTime = form.item.mode === 'time';
 
   const confirmDelete = () =>
-    Alert.alert('Übung aus Plan entfernen?', undefined, [
+    dialog('Übung aus Plan entfernen?', undefined, [
       { text: 'Abbrechen', style: 'cancel' },
       { text: 'Entfernen', style: 'destructive', onPress: form.remove },
     ]);

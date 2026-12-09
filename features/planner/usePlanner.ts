@@ -5,6 +5,7 @@ import { useCallback, useState } from 'react';
 import { Keyboard } from 'react-native';
 
 import { useFocusLoad } from '@/hooks/useFocusLoad';
+import { useLeaveModal } from '@/hooks/useLeaveModal';
 import { AiError } from '../nutrition/aiMeal';
 import { useProfile } from '../profile/ProfileProvider';
 import { getApiKey } from '../settings/apiKey';
@@ -14,25 +15,30 @@ import { createPlanWithDays } from '../training/planRepository';
 import type { Exercise } from '../training/types';
 import { lastWeights } from '../workout/sessionRepository';
 import { candidatesFor, proposePlan, type ExperienceKey, type GoalKey, type PlaceKey, type Proposal } from './aiPlanner';
+import { toast } from '@/features/feedback/feedback';
 
 const itemKey = (day: number, exerciseId: number) => `${day}-${exerciseId}`;
 
 /** Eingaben, Vorschlag, Auswahl und Speichern des AI-Trainingsplaners. */
 export function usePlanner() {
   const db = useSQLiteContext();
-  const router = useRouter();
+  const leave = useLeaveModal();
   const load = useCallback(() => listExercises(db), [db]);
   const exercises = useFocusLoad<Exercise[]>([], load);
 
   const { profile } = useProfile();
-  const [experience, setExperience] = useState<ExperienceKey>('beginner');
+  // Startwerte aus dem Onboarding, alles bleibt hier änderbar.
+  const prefs = profile.training;
+  const [experience, setExperience] = useState<ExperienceKey>(prefs?.experience ?? 'beginner');
   /** Von Hand geänderte Gewichte je Vorschlagszeile. */
   const [weights, setWeights] = useState<Map<string, number | null>>(new Map());
-  const [goal, setGoal] = useState<GoalKey>('muscle');
-  const [place, setPlace] = useState<PlaceKey>('gym');
-  const [days, setDays] = useState<number | null>(3);
+  const [goal, setGoal] = useState<GoalKey>(prefs?.goal ?? 'muscle');
+  const [place, setPlace] = useState<PlaceKey>(prefs?.place ?? 'gym');
+  const [days, setDays] = useState<number | null>(prefs?.daysPerWeek ?? 3);
   const [minutes, setMinutes] = useState<number | null>(45);
-  const [wishes, setWishes] = useState('');
+  const [wishes, setWishes] = useState(
+    prefs && prefs.limitations.length > 0 ? `Rücksicht auf: ${prefs.limitations.join(', ')}` : '',
+  );
   const [proposal, setProposal] = useState<Proposal | null>(null);
   const [name, setName] = useState('');
   const [excluded, setExcluded] = useState<Set<string>>(new Set());
@@ -122,7 +128,8 @@ export function usePlanner() {
         { name: name.trim() || proposal.name, isRehab: goal === 'rehab', note: proposal.reason || null },
         selectedDays,
       );
-      router.replace({ pathname: '/plan/[id]', params: { id: String(id) } });
+      toast.success('Plan gespeichert');
+      leave({ pathname: '/plan/[id]', params: { id: String(id) } });
     } catch {
       setError('Das Speichern ist fehlgeschlagen.');
       setBusy(false);

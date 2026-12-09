@@ -1,5 +1,5 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { Alert, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
 import { Card, SectionTitle } from '@/components/ui/Card';
@@ -11,6 +11,7 @@ import { SIDE_OPTIONS, TRIGGERS } from '@/features/symptoms/constants';
 import { KneeDetailsForm } from '@/features/symptoms/components/KneeDetailsForm';
 import { SeverityPicker } from '@/features/symptoms/components/SeverityPicker';
 import { useLogForm } from '@/features/symptoms/hooks/useLogForm';
+import { dialog } from '@/features/feedback/feedback';
 
 export default function LogEntryScreen() {
   const router = useRouter();
@@ -21,7 +22,7 @@ export default function LogEntryScreen() {
   });
 
   const confirmDelete = () =>
-    Alert.alert('Eintrag löschen?', 'Das kann nicht rückgängig gemacht werden.', [
+    dialog('Eintrag löschen?', 'Das kann nicht rückgängig gemacht werden.', [
       { text: 'Abbrechen', style: 'cancel' },
       { text: 'Löschen', style: 'destructive', onPress: form.remove },
     ]);

@@ -1,7 +1,7 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
 import { Card, CardHeader } from '@/components/ui/Card';
@@ -25,6 +25,7 @@ import {
 } from '@/features/training/planRepository';
 import { useStartPlanDay } from '@/features/workout/hooks/useStartPlanDay';
 import { relativeDay } from '@/utils/date';
+import { dialog, toast } from '@/features/feedback/feedback';
 
 export default function PlanDetailScreen() {
   const router = useRouter();
@@ -40,26 +41,28 @@ export default function PlanDetailScreen() {
   if (!tree) return null;
 
   const confirmDeleteDay = (dayId: number) =>
-    Alert.alert('Tag löschen?', 'Alle Übungen dieses Tages werden aus dem Plan entfernt.', [
+    dialog('Tag löschen?', 'Alle Übungen dieses Tages werden aus dem Plan entfernt.', [
       { text: 'Abbrechen', style: 'cancel' },
       {
         text: 'Löschen',
         style: 'destructive',
         onPress: async () => {
           await deleteDay(db, dayId);
+          toast.deleted('Trainingstag gelöscht');
           reload();
         },
       },
     ]);
 
   const confirmArchive = () =>
-    Alert.alert('Plan archivieren?', 'Der Plan verschwindet aus der Liste.', [
+    dialog('Plan archivieren?', 'Der Plan verschwindet aus der Liste.', [
       { text: 'Abbrechen', style: 'cancel' },
       {
         text: 'Archivieren',
         style: 'destructive',
         onPress: async () => {
           await archivePlan(db, planId);
+          toast.deleted('Plan archiviert');
           router.back();
         },
       },

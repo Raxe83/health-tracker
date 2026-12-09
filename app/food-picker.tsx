@@ -1,11 +1,13 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { FormInput } from '@/components/ui/FormInput';
 import { KeyboardForm } from '@/components/ui/KeyboardForm';
 import { colors, spacing } from '@/constants/theme';
+import { ICONS } from '@/features/quick-actions/icons';
 import { FoodRow } from '@/features/nutrition/components/FoodRow';
 import { useFoods } from '@/features/nutrition/hooks/useNutrition';
 
@@ -44,9 +46,11 @@ export default function FoodPickerScreen() {
     <KeyboardForm footer={<View style={styles.footer}>{footer}</View>}>
       <FormInput onChangeText={setQuery} placeholder="Lebensmittel suchen" value={query} />
       {foods.length === 0 && (
-        <Text style={styles.empty}>
-          {query ? 'Nichts gefunden. Lege es neu an, schätze es mit AI oder scanne den Barcode.' : 'Noch keine Lebensmittel. Scanne einen Barcode oder lege eins an.'}
-        </Text>
+        <EmptyState
+          body={query ? 'Lege es neu an, schätze es mit AI oder scanne den Barcode.' : 'Scanne einen Barcode oder lege ein Lebensmittel an.'}
+          icon={ICONS.search}
+          title={query ? 'Nichts gefunden' : 'Noch keine Lebensmittel'}
+        />
       )}
       {query.trim().length > 0 && (
         <Button

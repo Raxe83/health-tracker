@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
@@ -9,16 +9,18 @@ import { KeyboardForm } from '@/components/ui/KeyboardForm';
 import { colors, spacing } from '@/constants/theme';
 import { usePainThreshold } from '@/features/settings/usePainThreshold';
 import { EvaluationCard } from '@/features/workout/components/EvaluationCard';
+import { TrainedMusclesCard } from '@/features/workout/components/TrainedMusclesCard';
 import { evaluateExercise, groupSets } from '@/features/workout/evaluate';
 import { durationMinutes } from '@/features/workout/format';
 import { useWorkout } from '@/features/workout/hooks/useWorkout';
 import { useSaveAsPlan } from '@/features/workout/hooks/useSaveAsPlan';
 import { useWorkoutFinish } from '@/features/workout/hooks/useWorkoutFinish';
+import { useLeaveModal } from '@/hooks/useLeaveModal';
 
 const FEELINGS = ['Schlecht', 'Mäßig', 'Okay', 'Gut', 'Super'];
 
 export default function WorkoutFinishScreen() {
-  const router = useRouter();
+  const leave = useLeaveModal();
   const { id } = useLocalSearchParams<{ id: string }>();
   const workout = useWorkout(Number(id));
   const painThreshold = usePainThreshold();
@@ -38,10 +40,11 @@ export default function WorkoutFinishScreen() {
   const doneCount = plannedSets.filter((s) => s.done).length;
   const skippedExercises = groupSets(sets).filter((g) => g.sets.every((s) => s.skipped)).length;
 
+  // Ein Klick genügt: speichert das Training und geht direkt zurück zum Training-Tab.
   const footer = isFinished ? (
-    <Button label="Fertig" onPress={() => router.replace('/training')} />
+    <Button label="Fertig" onPress={() => leave('/training')} />
   ) : (
-    <Button label="Training abschließen" onPress={finish.finish} />
+    <Button label="Training abschließen" onPress={() => finish.finish(() => leave('/training'))} />
   );
 
   return (
@@ -63,6 +66,8 @@ export default function WorkoutFinishScreen() {
         </Card>
       )}
 
+      <TrainedMusclesCard groups={groupSets(sets)} />
+
       {evaluations.map((evaluation) => {
         const { group, suggestion } = evaluation;
         return (
@@ -82,7 +87,7 @@ export default function WorkoutFinishScreen() {
           <Text style={styles.note}>Du findest ihn unter Training bei den Trainingsplänen.</Text>
           <Button
             label="Plan öffnen"
-            onPress={() => router.push({ pathname: '/plan/[id]', params: { id: String(savePlan.savedPlanId) } })}
+            onPress={() => leave({ pathname: '/plan/[id]', params: { id: String(savePlan.savedPlanId) } })}
             variant="secondary"
           />
         </Card>

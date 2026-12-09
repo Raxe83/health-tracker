@@ -1,5 +1,5 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
-import { Alert, StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
 import { Card, SectionTitle } from '@/components/ui/Card';
@@ -8,13 +8,14 @@ import { FormInput } from '@/components/ui/FormInput';
 import { KeyboardForm } from '@/components/ui/KeyboardForm';
 import { colors, spacing } from '@/constants/theme';
 import { useTypeForm } from '@/features/symptoms/hooks/useTypeForm';
+import { dialog } from '@/features/feedback/feedback';
 
 export default function SymptomTypeScreen() {
   const params = useLocalSearchParams<{ id?: string }>();
   const form = useTypeForm(params.id ? Number(params.id) : undefined);
 
   const confirmArchive = () =>
-    Alert.alert(
+    dialog(
       'Symptom archivieren?',
       'Das Symptom verschwindet aus der Auswahl. Bestehende Einträge bleiben erhalten.',
       [

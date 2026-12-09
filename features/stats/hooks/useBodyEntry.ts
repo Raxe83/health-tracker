@@ -6,6 +6,7 @@ import { BODY_KINDS } from '../constants';
 import { addMeasurement, deleteMeasurement, latestMeasurement } from '../repository';
 import type { BodyKind } from '../types';
 import { useBodySeries } from './useStats';
+import { toast } from '@/features/feedback/feedback';
 
 /** Messung erfassen. Der Startwert ist die letzte Messung der gewählten Art. */
 export function useBodyEntry(initialKind: BodyKind) {
@@ -35,11 +36,13 @@ export function useBodyEntry(initialKind: BodyKind) {
   const save = async () => {
     if (!value || value <= 0) return;
     await addMeasurement(db, kind, value);
+    toast.success('Messung gespeichert');
     router.back();
   };
 
   const remove = async (id: number) => {
     await deleteMeasurement(db, id);
+    toast.deleted('Messung gelöscht');
     setVersion((v) => v + 1);
   };
 

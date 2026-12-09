@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { EMPTY_KNEE_DETAILS } from '../constants';
 import { deleteLog, getLog, insertLog, listTypes, updateLog } from '../repository';
 import type { KneeDetails, Side, SymptomLogInput, SymptomType } from '../types';
+import { toast } from '@/features/feedback/feedback';
 
 type Params = { id?: number; initialTypeId?: number };
 
@@ -75,12 +76,14 @@ export function useLogForm({ id, initialTypeId }: Params) {
     };
     if (id) await updateLog(db, id, input);
     else await insertLog(db, input);
+    toast.success(id ? 'Eintrag aktualisiert' : 'Eintrag gespeichert');
     router.back();
   };
 
   const remove = async () => {
     if (!id) return;
     await deleteLog(db, id);
+    toast.deleted('Eintrag gelöscht');
     router.back();
   };
 

@@ -1,5 +1,6 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { ActivityIndicator, Image, StyleSheet, Text, View } from 'react-native';
+import Animated, { FadeInDown, FadeOut, LinearTransition } from 'react-native-reanimated';
 
 import { Button } from '@/components/ui/Button';
 import { Card, SectionTitle } from '@/components/ui/Card';
@@ -7,9 +8,16 @@ import { FormInput } from '@/components/ui/FormInput';
 import { KeyboardForm } from '@/components/ui/KeyboardForm';
 import { NumberField } from '@/components/ui/NumberField';
 import { ampel, colors, radius, spacing } from '@/constants/theme';
+import { AiThinking } from '@/features/ai/AiThinking';
 import { MealPicker } from '@/features/nutrition/components/MealPicker';
 import { parseNumber } from '@/features/nutrition/format';
 import { useMealPhoto, type ReviewItem } from '@/features/nutrition/hooks/useMealPhoto';
+import { useLeaveModal } from '@/hooks/useLeaveModal';
+
+const THINKING = ['Sehe mir dein Foto an', 'Erkenne die Zutaten', 'Schätze die Mengen', 'Berechne die Nährwerte', 'Gleiche mit deinen gespeicherten Werten ab'];
+
+/** Ergebnis-Blöcke gleiten nacheinander ein, wie beim Vorschlag des Trainingsplans. */
+const enter = (index: number) => FadeInDown.delay(index * 120).duration(350);
 
 type Per100Key = 'kcal' | 'protein' | 'carbs' | 'fat';
 const PER100: { key: Per100Key; label: string }[] = [
@@ -20,15 +28,23 @@ const PER100: { key: Per100Key; label: string }[] = [
 ];
 
 export default function MealPhotoScreen() {
-  const router = useRouter();
+  const leave = useLeaveModal();
   const { meal, day } = useLocalSearchParams<{ meal?: string; day?: string }>();
   const photo = useMealPhoto(meal, day);
 
-  if (photo.phase === 'analyzing' || photo.phase === 'saving') {
+  if (photo.phase === 'analyzing') {
+    return (
+      <View style={styles.screen}>
+        <AiThinking steps={THINKING} />
+      </View>
+    );
+  }
+
+  if (photo.phase === 'saving') {
     return (
       <View style={styles.center}>
         <ActivityIndicator color={colors.accent} size="large" />
-        <Text style={styles.text}>{photo.phase === 'analyzing' ? 'Foto wird analysiert ...' : 'Speichere ...'}</Text>
+        <Text style={styles.text}>Speichere ...</Text>
       </View>
     );
   }
@@ -43,21 +59,27 @@ export default function MealPhotoScreen() {
             onPress={photo.save}
           />
         }>
-        {photo.imageUri && <Image source={{ uri: photo.imageUri }} style={styles.image} />}
-        <Text style={styles.hint}>
-          Das ist eine Schätzung der AI. Prüfe Namen, Mengen und Nährwerte. Korrekturen werden gespeichert und beim nächsten Mal vorgeschlagen.
-        </Text>
-        {photo.items.map((item) => (
-          <ItemCard key={item.key} item={item} onChange={(patch) => photo.updateItem(item.key, patch)} onRemove={() => photo.removeItem(item.key)} />
-        ))}
-        <Card>
-          <SectionTitle>Gesamt</SectionTitle>
-          <Text style={styles.kcal}>{photo.total.kcal} kcal</Text>
-          <Text style={styles.text}>
-            Protein {photo.total.protein} g · KH {photo.total.carbs} g · Fett {photo.total.fat} g
+        <Animated.View entering={enter(0)} style={styles.block}>
+          {photo.imageUri && <Image source={{ uri: photo.imageUri }} style={styles.image} />}
+          <Text style={styles.hint}>
+            Das ist eine Schätzung der AI. Prüfe Namen, Mengen und Nährwerte. Korrekturen werden gespeichert und beim nächsten Mal vorgeschlagen.
           </Text>
-        </Card>
-        <MealPicker onChange={photo.setMeal} optional value={photo.meal} />
+        </Animated.View>
+        {photo.items.map((item, index) => (
+          <Animated.View entering={enter(index + 1)} exiting={FadeOut.duration(200)} key={item.key} layout={LinearTransition}>
+            <ItemCard item={item} onChange={(patch) => photo.updateItem(item.key, patch)} onRemove={() => photo.removeItem(item.key)} />
+          </Animated.View>
+        ))}
+        <Animated.View entering={enter(photo.items.length + 1)} layout={LinearTransition} style={styles.block}>
+          <Card>
+            <SectionTitle>Gesamt</SectionTitle>
+            <Text style={styles.kcal}>{photo.total.kcal} kcal</Text>
+            <Text style={styles.text}>
+              Protein {photo.total.protein} g · KH {photo.total.carbs} g · Fett {photo.total.fat} g
+            </Text>
+          </Card>
+          <MealPicker onChange={photo.setMeal} optional value={photo.meal} />
+        </Animated.View>
       </KeyboardForm>
     );
   }
@@ -78,7 +100,7 @@ export default function MealPhotoScreen() {
           <Button label="Aus Galerie wählen" onPress={() => photo.pick('library')} variant="secondary" />
         </>
       ) : (
-        <Button label="API-Key eintragen" onPress={() => router.push('/settings')} />
+        <Button label="API-Key eintragen" onPress={() => leave('/settings')} />
       )}
     </View>
   );
@@ -110,6 +132,8 @@ function ItemCard({ item, onChange, onRemove }: { item: ReviewItem; onChange: (p
 }
 
 const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.bg },
+  block: { gap: spacing.lg },
   center: { flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center', gap: spacing.lg },
   idle: { flex: 1, backgroundColor: colors.bg, padding: spacing.lg, gap: spacing.md },
   image: { width: '100%', height: 180, borderRadius: radius.md },

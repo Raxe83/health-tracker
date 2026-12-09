@@ -1,3 +1,4 @@
+import * as Haptics from 'expo-haptics';
 import { useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
@@ -64,6 +65,7 @@ export function useRecipeCard(id: number) {
     setChecking(true);
     try {
       setCheck(await estimateRecipeNutrition(description, key));
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } catch (e) {
       setCheckError(e instanceof AiError ? e.message : 'Die Schätzung ist fehlgeschlagen.');
     } finally {

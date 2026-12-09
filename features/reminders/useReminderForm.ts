@@ -1,12 +1,12 @@
 import { useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
-import { Alert } from 'react-native';
 
 import { dayKey } from '@/utils/date';
 import type { RepeatKind } from './logic';
 import { ensurePermission, syncNotifications } from './notifications';
 import { deleteReminder, getReminder, saveReminder } from './repository';
+import { dialog, toast } from '@/features/feedback/feedback';
 
 export type Frequency = 'daily' | 'interval' | 'weekdays';
 
@@ -76,13 +76,15 @@ export function useReminderForm(id?: number) {
     const permission = await ensurePermission(true);
     await syncNotifications(db);
     if (permission === 'denied') {
-      Alert.alert('Gespeichert, aber ohne Benachrichtigung', 'Erlaube Benachrichtigungen in den Handy-Einstellungen, damit die App dich erinnert.');
+      dialog('Gespeichert, aber ohne Benachrichtigung', 'Erlaube Benachrichtigungen in den Handy-Einstellungen, damit die App dich erinnert.');
+    } else {
+      toast.success('Erinnerung gespeichert');
     }
     router.back();
   };
 
   const remove = () =>
-    Alert.alert('Erinnerung löschen?', 'Auch die abgehakten Tage werden gelöscht.', [
+    dialog('Erinnerung löschen?', 'Auch die abgehakten Tage werden gelöscht.', [
       { text: 'Abbrechen', style: 'cancel' },
       {
         text: 'Löschen',
@@ -91,6 +93,7 @@ export function useReminderForm(id?: number) {
           if (!id) return;
           await deleteReminder(db, id);
           await syncNotifications(db);
+          toast.deleted('Erinnerung gelöscht');
           router.back();
         },
       },

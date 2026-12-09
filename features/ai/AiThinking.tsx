@@ -1,6 +1,6 @@
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Keyboard, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, {
   cancelAnimation,
   Easing,
@@ -68,19 +68,17 @@ function Shimmer({ delay, style }: { delay: number; style: StyleProp<ViewStyle> 
   return <Animated.View style={[styles.bar, style, animated]} />;
 }
 
-/** Vollflächige Warteansicht, während die AI den Plan zusammenstellt. */
-export function AiThinking({ exerciseCount }: { exerciseCount: number }) {
-  const steps = [
-    'Analysiere dein Ziel',
-    `Durchsuche ${exerciseCount} Übungen`,
-    'Stelle deine Trainingstage zusammen',
-    'Wähle Sätze, Wiederholungen und Pausen',
-    'Prüfe deine Einschränkungen',
-  ];
+/**
+ * Vollflächige Warteansicht für jede AI-Anfrage: pulsierender Kern, Schritt-Texte, die nacheinander
+ * einblenden, und Platzhalter-Zeilen. Die Schritte beschreiben, was die AI gerade tut, und bleiben am letzten stehen.
+ * Wird über den ganzen Screen gelegt, z. B. per overlay-Prop von KeyboardForm.
+ */
+export function AiThinking({ steps }: { steps: string[] }) {
   const [step, setStep] = useState(0);
   const last = steps.length - 1;
 
   useEffect(() => {
+    Keyboard.dismiss();
     const timer = setInterval(() => setStep((s) => Math.min(s + 1, last)), STEP_MS);
     return () => clearInterval(timer);
   }, [last]);

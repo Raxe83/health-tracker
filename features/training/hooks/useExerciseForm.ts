@@ -1,3 +1,4 @@
+import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
@@ -9,6 +10,7 @@ import { readExerciseFromPhotos, type ExerciseSuggestion } from '../aiExercise';
 import { archiveExercise, createExercise, getExercise, updateExercise } from '../exerciseRepository';
 import type { MuscleKey } from '../muscles';
 import type { ExerciseCategory, ExerciseMode } from '../types';
+import { toast } from '@/features/feedback/feedback';
 
 /** Ergänzt fehlendes https:// und lehnt Eingaben ab, die keine Webadresse sind. Leer ergibt null. */
 export function normalizeLink(value: string): string | null {
@@ -32,6 +34,8 @@ export function useExerciseForm(id?: number) {
   const [link, setLink] = useState('');
   const [aiBusy, setAiBusy] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
+  /** Zählt erfolgreiche Einlese-Vorgänge, damit die ausgefüllten Karten jedes Mal neu einblenden. */
+  const [generation, setGeneration] = useState(0);
 
   useEffect(() => {
     if (!id) return;
@@ -65,6 +69,7 @@ export function useExerciseForm(id?: number) {
     };
     if (id) await updateExercise(db, id, input);
     else await createExercise(db, input);
+    toast.success('Übung gespeichert');
     router.back();
   };
 
@@ -106,6 +111,8 @@ export function useExerciseForm(id?: number) {
         return;
       }
       applySuggestion(found);
+      setGeneration((n) => n + 1);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } catch (e) {
       setAiError(e instanceof AiError ? e.message : 'Das Einlesen ist fehlgeschlagen.');
     } finally {
@@ -116,6 +123,7 @@ export function useExerciseForm(id?: number) {
   const archive = async () => {
     if (!id) return;
     await archiveExercise(db, id);
+    toast.deleted('Übung archiviert');
     router.back();
   };
 
@@ -132,7 +140,7 @@ export function useExerciseForm(id?: number) {
   return {
     name, setName, equipment, setEquipment, primary, secondary, togglePrimary, toggleSecondary, category, setCategory, mode, setMode, note, setNote,
     steps, setStep, addStep, removeStep, link, setLink, linkInvalid: link.trim() !== '' && normalizeLink(link) === null,
-    importFromPhoto, aiBusy, aiError,
+    importFromPhoto, aiBusy, aiError, generation,
     canSave, save, archive, isEdit: Boolean(id),
   };
 }

@@ -1,6 +1,6 @@
 import * as Haptics from 'expo-haptics';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, Vibration, View } from 'react-native';
+import { Keyboard, Pressable, StyleSheet, Text, TextInput, Vibration, View } from 'react-native';
 
 import { ScaleRow } from '@/components/ui/ScaleRow';
 import { colors, radius, severityColor, spacing } from '@/constants/theme';
@@ -29,6 +29,12 @@ const parseNumber = (text: string) => {
   return Number.isFinite(n) ? n : null;
 };
 
+/**
+ * Satzzeile als Tabelle: Nummer, Gewicht, Wiederholungen, geschätztes 1RM und Haken.
+ * Der Haken ist schlicht, beim nächsten Satz hell umrandet und erst nach dem Abhaken grün.
+ * Ist die Tastatur offen, schließt der erste Tipp auf den Haken nur die Tastatur. So wird beim Ändern
+ * eines Werts nicht aus Versehen der Satz abgehakt.
+ */
 export function SetRow({ set, active, onPatch, onDone }: Props) {
   const [expanded, setExpanded] = useState(false);
   const [endAt, setEndAt] = useState<number | null>(null);
@@ -36,11 +42,6 @@ export function SetRow({ set, active, onPatch, onDone }: Props) {
   const isTime = set.mode === 'time';
   const isWeight = set.mode === 'weight_reps';
   const running = endAt !== null;
-
-  const complete = () => {
-    onPatch({ done: true });
-    onDone();
-  };
 
   // Zeit-Satz: bei null vibrieren, Satz abhaken und Pause starten.
   useEffect(() => {
@@ -62,26 +63,41 @@ export function SetRow({ set, active, onPatch, onDone }: Props) {
   }, [endAt]);
 
   const press = () => {
+    // Erst die Eingabe beenden: ein Tipp neben das Feld soll den Satz nicht abhaken.
+    if (Keyboard.isVisible()) {
+      Keyboard.dismiss();
+      return;
+    }
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     if (set.done) {
       onPatch({ done: false });
-    } else if (isTime && running) {
-      setEndAt(null);
-    } else if (isTime) {
-      const current = Date.now();
-      setNow(current);
-      setEndAt(current + set.reps * 1000);
     } else {
-      complete();
+      // Auch ein laufender Zeit-Satz lässt sich direkt abhaken, ohne die Zeit abzuwarten.
+      setEndAt(null);
+      onPatch({ done: true });
+      onDone();
     }
+  };
+
+  /** Zeit-Satz: Countdown starten oder stoppen. */
+  const toggleTimer = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    if (running) {
+      setEndAt(null);
+      return;
+    }
+    const current = Date.now();
+    setNow(current);
+    setEndAt(current + set.reps * 1000);
   };
 
   const remaining = endAt === null ? 0 : Math.max(0, Math.ceil((endAt - now) / 1000));
   const oneRm = isWeight ? estimateOneRepMax(set.weight, set.reps) : null;
+  const next = active && !set.done;
   const dim = set.done && !active;
 
   return (
-    <View style={[styles.wrap, active && styles.wrapActive]}>
+    <View style={styles.wrap}>
       <View style={styles.row}>
         <Pressable
           accessibilityLabel="RPE und Schmerz"
@@ -116,15 +132,27 @@ export function SetRow({ set, active, onPatch, onDone }: Props) {
         )}
 
         {isWeight && <Text style={styles.oneRm}>{oneRm === null ? '-' : formatNumber(oneRm)}</Text>}
-        {isTime && <Text style={styles.oneRm}>Sek.</Text>}
+        {isTime &&
+          (set.done ? (
+            <Text style={styles.oneRm}>Sek.</Text>
+          ) : (
+            <Pressable
+              accessibilityLabel={running ? 'Zeit stoppen' : 'Zeit starten'}
+              accessibilityRole="button"
+              onPress={toggleTimer}
+              style={[styles.timer, running && styles.timerRunning]}>
+              <Text style={[styles.timerText, running && styles.timerTextRunning]}>{running ? '■' : '▶'}</Text>
+            </Pressable>
+          ))}
 
         <Pressable
-          accessibilityLabel={set.done ? 'Satz zurücksetzen' : isTime ? (running ? 'Zeit stoppen' : 'Zeit starten') : 'Satz erledigt'}
+          accessibilityLabel={set.done ? 'Satz zurücksetzen' : 'Satz erledigt'}
           accessibilityRole="button"
+          accessibilityState={{ checked: set.done }}
           onPress={press}
-          style={[styles.action, active && !set.done && styles.actionActive, set.done && styles.actionDone]}>
-          <Text style={[styles.actionText, (set.done || active) && styles.actionTextOn]}>
-            {set.done ? '✓' : isTime ? (running ? '■' : '▶') : '✓'}
+          style={[styles.action, next && styles.actionNext, set.done && styles.actionDone]}>
+          <Text style={[styles.actionText, next && styles.actionTextNext, set.done && styles.actionTextDone]}>
+            ✓
           </Text>
         </Pressable>
       </View>
@@ -152,35 +180,60 @@ export function SetTableHeader({ mode }: { mode: WorkoutSet['mode'] }) {
       <Text style={[styles.head, styles.indexTile]}>#</Text>
       {mode === 'weight_reps' && <Text style={[styles.head, styles.input]}>KG</Text>}
       <Text style={[styles.head, styles.input]}>{mode === 'time' ? 'ZEIT' : 'WDH'}</Text>
-      <Text style={styles.oneRm}>{mode === 'weight_reps' ? '1RM' : ''}</Text>
-      <View style={styles.action} />
+      <Text style={[styles.head, styles.oneRmHead]}>{mode === 'weight_reps' ? '1RM' : mode === 'time' ? 'TIMER' : ''}</Text>
+      <View style={styles.actionSpace} />
     </View>
   );
 }
 
+const ROW_HEIGHT = 40;
+
 const styles = StyleSheet.create({
-  wrap: { gap: spacing.sm, borderRadius: radius.md },
-  wrapActive: {},
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  wrap: { gap: spacing.xs },
+  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs + 2 },
   tile: {
-    height: 48,
-    borderRadius: radius.md,
-    backgroundColor: colors.surface,
+    height: ROW_HEIGHT,
+    borderRadius: radius.sm,
+    backgroundColor: colors.surfaceRaised,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  tileActive: { backgroundColor: colors.surfaceRaised },
-  indexTile: { width: 48 },
-  input: { flex: 1, color: colors.text, fontSize: 20, fontWeight: '600', textAlign: 'center' },
-  value: { color: colors.text, fontSize: 20, fontWeight: '600' },
+  tileActive: { backgroundColor: colors.borderStrong },
+  indexTile: { width: 36 },
+  input: { flex: 1, color: colors.text, fontSize: 16, fontWeight: '600', textAlign: 'center', paddingVertical: 0 },
+  value: { color: colors.text, fontSize: 16, fontWeight: '600' },
   valueDim: { color: colors.textMuted },
-  dot: { position: 'absolute', top: 4, right: 4, width: 10, height: 10, borderRadius: 5 },
-  head: { color: colors.textMuted, fontSize: 12, textAlign: 'center' },
-  oneRm: { width: 52, color: colors.textMuted, fontSize: 15, textAlign: 'center' },
-  action: { width: 52, height: 48, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
-  actionActive: { backgroundColor: colors.accent },
-  actionDone: { backgroundColor: colors.accent },
-  actionText: { color: colors.textMuted, fontSize: 24 },
-  actionTextOn: { color: colors.onAccent },
-  scales: { gap: spacing.md, padding: spacing.md, borderRadius: radius.md, backgroundColor: colors.surface },
+  dot: { position: 'absolute', top: 3, right: 3, width: 8, height: 8, borderRadius: 4 },
+  head: { color: colors.textMuted, fontSize: 11, textAlign: 'center' },
+  oneRm: { width: 44, color: colors.textMuted, fontSize: 13, textAlign: 'center' },
+  oneRmHead: { width: 44 },
+  timer: {
+    width: 44,
+    height: ROW_HEIGHT,
+    borderRadius: radius.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.surfaceRaised,
+  },
+  timerRunning: { backgroundColor: colors.accent },
+  timerText: { color: colors.textMuted, fontSize: 14 },
+  timerTextRunning: { color: colors.onAccent },
+  // Der Haken steht mit etwas Abstand, damit er beim Tippen ins Feld nicht erwischt wird.
+  action: {
+    width: ROW_HEIGHT,
+    height: ROW_HEIGHT,
+    marginLeft: spacing.xs,
+    borderRadius: radius.sm,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  actionSpace: { width: ROW_HEIGHT + spacing.xs },
+  actionNext: { borderWidth: 1.5, borderColor: colors.text, backgroundColor: colors.surfaceRaised },
+  actionDone: { borderColor: colors.success, backgroundColor: colors.success },
+  actionText: { color: colors.textMuted, fontSize: 18, fontWeight: '700' },
+  actionTextNext: { color: colors.text },
+  actionTextDone: { color: colors.onAccent },
+  scales: { gap: spacing.sm, padding: spacing.sm, borderRadius: radius.sm, backgroundColor: colors.surfaceRaised },
 });

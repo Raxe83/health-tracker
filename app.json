@@ -3,6 +3,12 @@
     "name": "health-tracker",
     "slug": "health-tracker",
     "version": "1.0.0",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/94f94db0-899b-4211-9754-a81d68777ce8"
+    },
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "healthtracker",

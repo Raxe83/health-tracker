@@ -10,14 +10,16 @@ import { KeyboardForm } from '@/components/ui/KeyboardForm';
 import { NumberField } from '@/components/ui/NumberField';
 import { ampel, colors, spacing } from '@/constants/theme';
 import { EXPERIENCE, GOALS, PLACES } from '@/features/planner/aiPlanner';
-import { AiThinking } from '@/features/planner/AiThinking';
+import { AiThinking } from '@/features/ai/AiThinking';
 import { usePlanner } from '@/features/planner/usePlanner';
+import { useLeaveModal } from '@/hooks/useLeaveModal';
 
 const FEW_EXERCISES = 60;
 const PER_HAND = ['Kurzhantel', 'Kettlebell'];
 
 export default function PlanAiScreen() {
   const router = useRouter();
+  const leave = useLeaveModal();
   const planner = usePlanner();
   const { proposal } = planner;
 
@@ -137,11 +139,21 @@ export default function PlanAiScreen() {
             {planner.candidateCount} Übungen aus Katalog und eigenen Übungen stehen zur Wahl. An Google (Gemini) gehen deine Angaben, die Übungsliste sowie Geschlecht, Alter, Größe und Körpergewicht, soweit eingetragen, aber nicht dein Name.
           </Text>
           {planner.candidateCount < FEW_EXERCISES && (
-            <Button label="Mehr Auswahl: Übungskatalog öffnen" onPress={() => router.push('/exercises')} variant="secondary" />
+            <Button label="Mehr Auswahl: Übungskatalog öffnen" onPress={() => leave('/exercises')} variant="secondary" />
           )}
         </Card>
       </KeyboardForm>
-      {planner.generating && <AiThinking exerciseCount={planner.candidateCount} />}
+      {planner.generating && (
+        <AiThinking
+          steps={[
+            'Analysiere dein Ziel',
+            `Durchsuche ${planner.candidateCount} Übungen`,
+            'Stelle deine Trainingstage zusammen',
+            'Wähle Sätze, Wiederholungen und Pausen',
+            'Prüfe deine Einschränkungen',
+          ]}
+        />
+      )}
     </View>
   );
 }

@@ -1,3 +1,4 @@
+import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
@@ -7,6 +8,7 @@ import { AiError, estimateFromText } from '../aiMeal';
 import { archiveFood, createFood, getFood, updateFood } from '../foodRepository';
 import { parseNumber } from '../format';
 import type { FoodInput } from '../types';
+import { toast } from '@/features/feedback/feedback';
 
 type Fields = {
   name: string;
@@ -67,6 +69,8 @@ export function useFoodForm({ id, barcode, meal, day, name }: Options) {
   const [estimating, setEstimating] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
   const [aiNote, setAiNote] = useState<string | null>(null);
+  /** Zählt die AI-Ergebnisse, damit die Nährwerte bei jedem neu einblenden. */
+  const [generation, setGeneration] = useState(0);
 
   /** Schätzt Nährwerte pro 100 g und die Portion aus dem Namensfeld, z. B. "Banane, 1 Stück". */
   const estimate = async () => {
@@ -96,6 +100,8 @@ export function useFoodForm({ id, barcode, meal, day, name }: Options) {
         servingG: String(item.grams),
       }));
       setAiNote(`Geschätzt für ${item.grams} g. Prüfe die Werte und korrigiere sie bei Bedarf.`);
+      setGeneration((n) => n + 1);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } catch (e) {
       setAiError(e instanceof AiError ? e.message : 'Die Schätzung ist fehlgeschlagen.');
     } finally {
@@ -126,6 +132,7 @@ export function useFoodForm({ id, barcode, meal, day, name }: Options) {
     };
     if (id) {
       await updateFood(db, id, input);
+      toast.success('Lebensmittel gespeichert');
       router.back();
       return;
     }
@@ -139,5 +146,5 @@ export function useFoodForm({ id, barcode, meal, day, name }: Options) {
     router.dismissAll();
   };
 
-  return { fields, set, ready, estimate, estimating, aiError, aiNote, canSave, save, archive, isEdit: Boolean(id), barcode: stored.barcode };
+  return { fields, set, ready, estimate, estimating, generation, aiError, aiNote, canSave, save, archive, isEdit: Boolean(id), barcode: stored.barcode };
 }

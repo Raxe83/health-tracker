@@ -4,6 +4,7 @@ import { useState } from 'react';
 
 import { usePainThreshold } from '@/features/settings/usePainThreshold';
 import { PAIN_REASON, skipExercise } from '../exerciseActions';
+import { toast } from '@/features/feedback/feedback';
 
 /** Übung überspringen: Grund wählen, bei Schmerz zusätzlich die Stärke. */
 export function useSkipForm(sessionId: number, itemOrder: number) {
@@ -19,6 +20,7 @@ export function useSkipForm(sessionId: number, itemOrder: number) {
 
   const save = async () => {
     await skipExercise(db, sessionId, itemOrder, reason, Math.min(10, Math.max(1, painValue)));
+    toast.info('Übung übersprungen');
     router.back();
   };
 

@@ -1,11 +1,15 @@
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { BarChart, type Bar } from '@/components/charts/BarChart';
 import { LineChart } from '@/components/charts/LineChart';
-import { Card, SectionTitle } from '@/components/ui/Card';
+import { Button } from '@/components/ui/Button';
+import { Card, CardHeader } from '@/components/ui/Card';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { Chip } from '@/components/ui/Chip';
 import { ampel, colors, severityColor, spacing } from '@/constants/theme';
+import { ICONS } from '@/features/quick-actions/icons';
 import { ProgressSection } from '@/features/progress/components/ProgressSection';
 import { useProgress } from '@/features/progress/useProgress';
 import { useSymptomTypes } from '@/features/symptoms/hooks/useSymptoms';
@@ -38,6 +42,7 @@ export function HistorySections() {
 }
 
 function BodySection() {
+  const router = useRouter();
   const [kind, setKind] = useState<BodyKind>('weight');
   const series = useBodySeries(kind);
   const config = BODY_KINDS.find((k) => k.key === kind) ?? BODY_KINDS[0];
@@ -47,7 +52,7 @@ function BodySection() {
 
   return (
     <Card>
-      <SectionTitle>Körper, letzte 90 Tage</SectionTitle>
+      <CardHeader icon={ICONS.body} sub="Letzte 90 Tage" title="Körper" />
       <ScrollView contentContainerStyle={styles.chips} horizontal showsHorizontalScrollIndicator={false}>
         {BODY_KINDS.map((k) => (
           <Chip key={k.key} label={k.label} onPress={() => setKind(k.key)} selected={kind === k.key} />
@@ -61,7 +66,17 @@ function BodySection() {
           )}
         </Text>
       )}
-      <LineChart points={series.points} unit={config.unit} />
+      {series.points.length === 0 ? (
+        <EmptyState
+          action={<Button label="Messung eintragen" onPress={() => router.push('/body-entry')} variant="secondary" />}
+          body={`Noch kein Wert für ${config.label} in den letzten 90 Tagen.`}
+          compact
+          icon={ICONS.body}
+          title="Keine Messung"
+        />
+      ) : (
+        <LineChart points={series.points} unit={config.unit} />
+      )}
     </Card>
   );
 }
@@ -81,9 +96,9 @@ function VolumeSection() {
 
   return (
     <Card>
-      <SectionTitle>Wochenvolumen (Gewicht mal Wiederholungen)</SectionTitle>
+      <CardHeader icon={ICONS.trend} sub="Gewicht mal Wiederholungen" title="Wochenvolumen" />
       {total === 0 ? (
-        <Text style={styles.sub}>Noch kein beendetes Training in den letzten Wochen.</Text>
+        <EmptyState body="Sobald du Trainings beendest, siehst du hier dein Volumen pro Woche." compact icon={ICONS.trend} title="Noch kein Training" />
       ) : (
         <>
           <BarChart bars={bars} max={max} />
@@ -102,9 +117,9 @@ function StrengthSection() {
 
   return (
     <Card>
-      <SectionTitle>Kraftkurve pro Übung</SectionTitle>
+      <CardHeader icon={ICONS.line} sub="Verlauf pro Übung" title="Kraftkurve" />
       {options.length === 0 ? (
-        <Text style={styles.sub}>Sobald du ein Training beendet hast, siehst du hier deinen Verlauf.</Text>
+        <EmptyState body="Sobald du ein Training beendet hast, siehst du hier den Verlauf je Übung." compact icon={ICONS.line} title="Noch keine Daten" />
       ) : (
         <>
           <ScrollView contentContainerStyle={styles.chips} horizontal showsHorizontalScrollIndicator={false}>
@@ -140,9 +155,9 @@ function PainSection() {
 
   return (
     <Card>
-      <SectionTitle>Schmerz und Training, 28 Tage</SectionTitle>
+      <CardHeader icon={ICONS.symptom} sub="Letzte 28 Tage" title="Schmerz und Training" />
       {types.length === 0 ? (
-        <Text style={styles.sub}>Lege ein Symptom an, um den Verlauf zu sehen.</Text>
+        <EmptyState body="Lege im Tab Symptome ein Symptom an, um den Verlauf zu sehen." compact icon={ICONS.symptom} title="Noch kein Symptom" />
       ) : (
         <>
           <ScrollView contentContainerStyle={styles.chips} horizontal showsHorizontalScrollIndicator={false}>

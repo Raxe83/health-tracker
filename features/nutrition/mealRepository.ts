@@ -35,6 +35,15 @@ export async function listMealsForDay(db: SQLiteDatabase, day: string): Promise<
   return rows.map(toEntry);
 }
 
+/** Summe der Kalorien je Tag im Zeitraum (Tage als YYYY-MM-DD, beide Grenzen inklusive). Tage ohne Einträge fehlen. */
+export async function kcalByDay(db: SQLiteDatabase, from: string, to: string): Promise<Record<string, number>> {
+  const rows = await db.getAllAsync<{ day: string; kcal: number }>(
+    'SELECT day, SUM(kcal) AS kcal FROM meal_entry WHERE day BETWEEN ? AND ? GROUP BY day',
+    [from, to],
+  );
+  return Object.fromEntries(rows.map((r) => [r.day, r.kcal]));
+}
+
 export async function getMealEntry(db: SQLiteDatabase, id: number): Promise<MealEntry | null> {
   const row = await db.getFirstAsync<MealRow>('SELECT * FROM meal_entry WHERE id = ?', [id]);
   return row ? toEntry(row) : null;

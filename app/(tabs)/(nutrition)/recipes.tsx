@@ -4,8 +4,10 @@ import { useCallback } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { KeyboardForm } from '@/components/ui/KeyboardForm';
 import { colors, radius, spacing } from '@/constants/theme';
+import { ICONS } from '@/features/quick-actions/icons';
 import { speedLabel } from '@/features/nutrition/recipeCalc';
 import { listRecipes, type RecipeListEntry } from '@/features/nutrition/recipeRepository';
 import { useFocusLoad } from '@/hooks/useFocusLoad';
@@ -18,7 +20,13 @@ export default function RecipesScreen() {
 
   return (
     <KeyboardForm footer={<Button label="Neues Rezept" onPress={() => router.push('/recipe-form')} />}>
-      {recipes.length === 0 && <Text style={styles.hint}>Noch keine Rezepte. Lege eins an, per Hand oder mit Hilfe der AI.</Text>}
+      {recipes.length === 0 && (
+        <EmptyState
+          body="Lege ein Gericht per Hand an, lass es mit AI aus Fotos oder dem Namen erstellen oder speichere eine Mahlzeit aus dem Tag als Gericht."
+          icon={ICONS.recipes}
+          title="Noch keine Rezepte"
+        />
+      )}
       {recipes.map((r) => (
         <Pressable
           key={r.id}

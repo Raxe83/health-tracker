@@ -1,3 +1,4 @@
+import * as Haptics from 'expo-haptics';
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
@@ -82,6 +83,7 @@ export function useMealPhoto(mealParam?: string, dayParam?: string) {
       }
       setItems(await withMemory(estimated));
       setPhase('review');
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } catch (e) {
       setError(e instanceof AiError ? e.message : 'Die Schätzung ist fehlgeschlagen.');
       setPhase('idle');

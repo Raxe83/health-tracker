@@ -1,5 +1,7 @@
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
+import { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import Animated, { Easing, useAnimatedProps, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, G } from 'react-native-svg';
 
 import { ampel, colors, spacing } from '@/constants/theme';
@@ -29,6 +31,7 @@ type Props = {
 };
 
 const STROKE = 14;
+const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
 /** Fortschrittsring mit Titel darüber, "Wert von Ziel" in der Mitte und der Restmenge darunter. */
 export function MacroRing({ kind, value, goal, size = 168 }: Props) {
@@ -41,24 +44,31 @@ export function MacroRing({ kind, value, goal, size = 168 }: Props) {
   const warn = kind === 'kcal' && left < 0;
   const ringColor = warn ? ampel.bad : color;
 
+  // Der Ring läuft beim Erscheinen und bei jeder Änderung weich auf den neuen Stand.
+  const shown = useSharedValue(0);
+  useEffect(() => {
+    shown.set(withTiming(progress, { duration: 900, easing: Easing.out(Easing.cubic) }));
+  }, [progress, shown]);
+  const ringProps = useAnimatedProps(() => ({ strokeDashoffset: circumference * (1 - shown.value) }));
+
   return (
     <View style={styles.wrap}>
       <View style={styles.head}>
-        <SymbolView name={icon} size={18} tintColor={color} />
+        <SymbolView name={icon} size={18} tintColor={colors.accent} />
         <Text style={[styles.title, { color }]}>{title}</Text>
       </View>
       <View style={{ width: size, height: size }}>
         <Svg height={size} width={size}>
           <G origin={`${size / 2}, ${size / 2}`} rotation={-90}>
             <Circle cx={size / 2} cy={size / 2} fill="none" r={radius} stroke={colors.surfaceRaised} strokeWidth={STROKE} />
-            <Circle
+            <AnimatedCircle
+              animatedProps={ringProps}
               cx={size / 2}
               cy={size / 2}
               fill="none"
               r={radius}
               stroke={ringColor}
               strokeDasharray={`${circumference} ${circumference}`}
-              strokeDashoffset={circumference * (1 - progress)}
               strokeLinecap="round"
               strokeWidth={STROKE}
             />

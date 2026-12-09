@@ -12,6 +12,7 @@ import { colors, spacing, typography } from '@/constants/theme';
 import { useProfile } from '@/features/profile/ProfileProvider';
 import { BodyMap } from '@/features/training/components/BodyMap';
 import type { Gender, Profile } from '@/features/profile/profileRepository';
+import { toast } from '@/features/feedback/feedback';
 
 /** Profil-Screen: Name, Geschlecht, Geburtsjahr und Körpergröße. Das Geschlecht steuert die Körperfigur in der ganzen App. */
 export default function ProfileScreen() {
@@ -23,6 +24,7 @@ export default function ProfileScreen() {
 
   const save = async () => {
     await update(draft);
+    toast.success('Profil gespeichert');
     router.back();
   };
 

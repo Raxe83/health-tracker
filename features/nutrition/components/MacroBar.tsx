@@ -1,5 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 
+import { ProgressFill } from '@/components/ui/ProgressFill';
 import { colors, radius, spacing } from '@/constants/theme';
 
 type Props = { label: string; value: number; goal: number; color: string };
@@ -19,7 +20,7 @@ export function MacroBar({ label, value, goal, color }: Props) {
         </Text>
       </View>
       <View style={styles.track}>
-        <View style={[styles.fill, { width: `${pct * 100}%`, backgroundColor: color }]} />
+        <ProgressFill ratio={pct} style={[styles.fill, { backgroundColor: color }]} />
       </View>
     </View>
   );

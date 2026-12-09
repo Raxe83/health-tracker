@@ -1,3 +1,4 @@
+import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useMemo, useState } from 'react';
@@ -13,8 +14,12 @@ import { calculateRecipe } from '../recipeCalc';
 import { getRecipe, saveRecipe } from '../recipeRepository';
 import type { Food, RecipeItem } from '../types';
 import { useFoods } from './useNutrition';
+import { toast } from '@/features/feedback/feedback';
 
 type Options = { id?: number; fromMeal?: string; day?: string };
+
+/** Welche AI-Hilfe gerade läuft, damit die Warteansicht passende Schritte zeigt. */
+export type RecipeAiJob = 'photo' | 'suggest' | 'ingredients';
 
 const DEFAULT_GRAMS = 100;
 
@@ -31,7 +36,9 @@ export function useRecipeForm({ id, fromMeal, day }: Options) {
   const [steps, setSteps] = useState<string[]>([]);
   const [prepMinutes, setPrepMinutes] = useState<number | null>(null);
   const [ingredientText, setIngredientText] = useState('');
-  const [aiBusy, setAiBusy] = useState(false);
+  const [aiJob, setAiJob] = useState<RecipeAiJob | null>(null);
+  /** Zählt erfolgreiche AI-Ergebnisse, damit Zutaten und Schritte jedes Mal neu einblenden. */
+  const [generation, setGeneration] = useState(0);
   const [aiError, setAiError] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [ready, setReady] = useState(!id && !fromMeal);
@@ -95,6 +102,7 @@ export function useRecipeForm({ id, fromMeal, day }: Options) {
   const save = async () => {
     if (!canSave) return;
     await saveRecipe(db, { name: name.trim(), servings: servings ?? 1, totalG: effectiveTotal, items, steps, prepMinutes }, id);
+    toast.success('Gericht gespeichert');
     router.back();
   };
 
@@ -133,59 +141,68 @@ export function useRecipeForm({ id, fromMeal, day }: Options) {
       return next.map((i) => ({ ...i }));
     });
 
-  const runAi = async (job: (key: string) => Promise<void>) => {
-    setAiError(null);
-    const key = await getApiKey();
-    if (!key) {
-      setAiError('Trage zuerst deinen API-Key in den Einstellungen ein.');
-      return;
-    }
-    setAiBusy(true);
+  /** Führt eine AI-Hilfe aus. Liefert der Auftrag true, blenden die Ergebnisse neu ein und es gibt ein kurzes Feedback. */
+  const runAi = async (kind: RecipeAiJob, job: () => Promise<boolean>, fallback = 'Die AI-Anfrage ist fehlgeschlagen.') => {
+    setAiJob(kind);
     try {
-      await job(key);
+      if (await job()) {
+        setGeneration((n) => n + 1);
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      }
     } catch (e) {
-      setAiError(e instanceof AiError ? e.message : 'Die AI-Anfrage ist fehlgeschlagen.');
+      setAiError(e instanceof AiError ? e.message : fallback);
     } finally {
-      setAiBusy(false);
+      setAiJob(null);
     }
   };
 
+  const requireKey = async () => {
+    setAiError(null);
+    const key = await getApiKey();
+    if (!key) setAiError('Trage zuerst deinen API-Key in den Einstellungen ein.');
+    return key;
+  };
+
   /** Zutatenliste als Text ("200 g Nudeln, 1 Zwiebel") per AI in Zutaten mit Nährwerten umwandeln. */
-  const addIngredientsFromText = () =>
-    runAi(async (key) => {
+  const addIngredientsFromText = async () => {
+    const key = await requireKey();
+    if (!key) return;
+    await runAi('ingredients', async () => {
       const list = await estimateIngredients(ingredientText, key);
       if (list.length === 0) {
         setAiError('Daraus konnte die AI keine Zutaten lesen.');
-        return;
+        return false;
       }
       mergeItems(await toRecipeItems(list));
       setIngredientText('');
+      return true;
     });
+  };
 
   /** Schlägt zum Namen Zutaten, Schritte, Zeit und Portionen vor und ersetzt den bisherigen Inhalt. */
-  const suggest = () =>
-    runAi(async (key) => {
+  const suggest = async () => {
+    const key = await requireKey();
+    if (!key) return;
+    await runAi('suggest', async () => {
       const result = await suggestRecipe(name, key);
       const added = await toRecipeItems(result.items);
       if (added.length === 0) {
         setAiError('Zu diesem Namen konnte die AI kein Rezept vorschlagen.');
-        return;
+        return false;
       }
       setItems(added);
       setSteps(result.steps);
       setPrepMinutes(result.prepMinutes);
       setServings(result.servings);
       setCustomTotal(false);
+      return true;
     });
+  };
 
   /** Rezept aus Fotos einlesen (Kamera oder Galerie, bei der Galerie bis zu 4 Seiten). Ersetzt den bisherigen Inhalt. */
   const importFromPhoto = async (source: 'camera' | 'library') => {
-    setAiError(null);
-    const key = await getApiKey();
-    if (!key) {
-      setAiError('Trage zuerst deinen API-Key in den Einstellungen ein.');
-      return;
-    }
+    const key = await requireKey();
+    if (!key) return;
     const permission =
       source === 'camera'
         ? await ImagePicker.requestCameraPermissionsAsync()
@@ -205,25 +222,25 @@ export function useRecipeForm({ id, fromMeal, day }: Options) {
       .map((a) => ({ base64: a.base64 as string, mimeType: a.mimeType ?? 'image/jpeg' }));
     if (photos.length === 0) return;
 
-    setAiBusy(true);
-    try {
-      const recipe = await readRecipeFromPhotos(photos, key);
-      const added = await toRecipeItems(recipe.items);
-      if (added.length === 0) {
-        setAiError('Auf dem Foto wurde kein Rezept erkannt. Versuche ein schärferes Foto der ganzen Seite.');
-        return;
-      }
-      if (recipe.name) setName(recipe.name);
-      setItems(added);
-      setSteps(recipe.steps);
-      setPrepMinutes(recipe.prepMinutes);
-      setServings(recipe.servings);
-      setCustomTotal(false);
-    } catch (e) {
-      setAiError(e instanceof AiError ? e.message : 'Das Einlesen ist fehlgeschlagen.');
-    } finally {
-      setAiBusy(false);
-    }
+    await runAi(
+      'photo',
+      async () => {
+        const recipe = await readRecipeFromPhotos(photos, key);
+        const added = await toRecipeItems(recipe.items);
+        if (added.length === 0) {
+          setAiError('Auf dem Foto wurde kein Rezept erkannt. Versuche ein schärferes Foto der ganzen Seite.');
+          return false;
+        }
+        if (recipe.name) setName(recipe.name);
+        setItems(added);
+        setSteps(recipe.steps);
+        setPrepMinutes(recipe.prepMinutes);
+        setServings(recipe.servings);
+        setCustomTotal(false);
+        return true;
+      },
+      'Das Einlesen ist fehlgeschlagen.',
+    );
   };
 
   const archive = async () => {
@@ -236,7 +253,7 @@ export function useRecipeForm({ id, fromMeal, day }: Options) {
     name, setName, servings, setServings, items, addItem, removeItem, setGrams,
     customTotal, toggleCustomTotal, totalG, setTotalG, ingredientG, totals,
     steps, setStep, addStep, removeStep, prepMinutes, setPrepMinutes,
-    ingredientText, setIngredientText, addIngredientsFromText, suggest, importFromPhoto, aiBusy, aiError,
+    ingredientText, setIngredientText, addIngredientsFromText, suggest, importFromPhoto, aiJob, aiBusy: aiJob !== null, generation, aiError,
     query, setQuery, foods, ready, canSave, save, archive, isEdit: Boolean(id),
   };
 }

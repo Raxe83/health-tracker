@@ -4,8 +4,10 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/components/ui/Button';
 
 import { Chip } from '@/components/ui/Chip';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { FormInput } from '@/components/ui/FormInput';
 import { colors, spacing } from '@/constants/theme';
+import { ICONS } from '@/features/quick-actions/icons';
 import { CATEGORIES, CATEGORY_LABELS } from '../constants';
 import { EQUIPMENT } from '../muscles';
 import { useExercises } from '../hooks/useTraining';
@@ -59,7 +61,7 @@ export function ExerciseList({ onSelect, similarTo }: Props) {
         ))}
       </ScrollView>
       {exercises.length === 0 ? (
-        <Text style={styles.empty}>Keine Übung gefunden.</Text>
+        <EmptyState body="Ändere die Suche oder die Filter, oder lege eine eigene Übung an." icon={ICONS.search} title="Keine Übung gefunden" />
       ) : (
         <>
           {exercises.slice(0, shown).map((e) => (

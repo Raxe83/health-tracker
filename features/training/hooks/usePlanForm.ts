@@ -3,10 +3,13 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
 
 import { createPlan, getPlan, updatePlan } from '../planRepository';
+import { useLeaveModal } from '@/hooks/useLeaveModal';
+import { toast } from '@/features/feedback/feedback';
 
 export function usePlanForm(id?: number) {
   const db = useSQLiteContext();
   const router = useRouter();
+  const leave = useLeaveModal();
   const [name, setName] = useState('');
   const [isRehab, setIsRehab] = useState(false);
   const [note, setNote] = useState('');
@@ -32,11 +35,13 @@ export function usePlanForm(id?: number) {
     const input = { name: name.trim(), isRehab, note: note.trim() || null };
     if (id) {
       await updatePlan(db, id, input);
+      toast.success('Plan gespeichert');
       router.back();
       return;
     }
     const newId = await createPlan(db, input);
-    router.replace({ pathname: '/plan/[id]', params: { id: String(newId) } });
+    toast.success('Plan erstellt');
+    leave({ pathname: '/plan/[id]', params: { id: String(newId) } });
   };
 
   return { name, setName, isRehab, setIsRehab, note, setNote, canSave, save, isEdit: Boolean(id) };

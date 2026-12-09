@@ -4,6 +4,7 @@ import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Chip } from '@/components/ui/Chip';
+import { SheetHeader } from '@/components/ui/SheetHeader';
 import { ChipRow } from '@/components/ui/ChipRow';
 import { colors, radius, spacing, typography } from '@/constants/theme';
 import { catalogImage } from '@/features/training/catalogImport';
@@ -30,38 +31,41 @@ export default function PlanMusclesScreen() {
   const { primary, secondary, unassigned } = muscleBreakdown(days.flatMap((d) => d.items), exerciseMap);
 
   return (
-    <ScrollView
-      contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.xl }]}
-      style={styles.screen}>
-      {tree.days.length > 1 && (
-        <ChipRow>
-          <Chip label="Ganzer Plan" onPress={() => setDayId(null)} selected={dayId === null} />
-          {tree.days.map((d) => (
-            <Chip key={d.id} label={d.name} onPress={() => setDayId(d.id)} selected={dayId === d.id} />
-          ))}
-        </ChipRow>
-      )}
-
-      <BodyMap height={300} primary={primary.map((m) => m.muscle)} secondary={secondary.map((m) => m.muscle)} />
-
-      {primary.length === 0 && secondary.length === 0 && unassigned.length === 0 && (
-        <Text style={styles.empty}>Noch keine Übungen.</Text>
-      )}
-
-      <Section entries={primary} initiallyOpen title="Muskeln" />
-      <Section entries={secondary} title="Hilfsmuskeln" />
-
-      {unassigned.length > 0 && (
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Ohne Muskelangabe</Text>
-          <View style={styles.box}>
-            {unassigned.map((row) => (
-              <ExerciseLine key={row.exercise.id} row={row} />
+    <View style={styles.screen}>
+      <SheetHeader sub={tree.plan.name} title="Muskeln" />
+      <ScrollView
+        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.xl }]}
+        nestedScrollEnabled>
+        {tree.days.length > 1 && (
+          <ChipRow>
+            <Chip label="Ganzer Plan" onPress={() => setDayId(null)} selected={dayId === null} />
+            {tree.days.map((d) => (
+              <Chip key={d.id} label={d.name} onPress={() => setDayId(d.id)} selected={dayId === d.id} />
             ))}
+          </ChipRow>
+        )}
+
+        <BodyMap height={300} primary={primary.map((m) => m.muscle)} secondary={secondary.map((m) => m.muscle)} />
+
+        {primary.length === 0 && secondary.length === 0 && unassigned.length === 0 && (
+          <Text style={styles.empty}>Noch keine Übungen.</Text>
+        )}
+
+        <Section entries={primary} initiallyOpen title="Muskeln" />
+        <Section entries={secondary} title="Hilfsmuskeln" />
+
+        {unassigned.length > 0 && (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Ohne Muskelangabe</Text>
+            <View style={styles.box}>
+              {unassigned.map((row) => (
+                <ExerciseLine key={row.exercise.id} row={row} />
+              ))}
+            </View>
           </View>
-        </View>
-      )}
-    </ScrollView>
+        )}
+      </ScrollView>
+    </View>
   );
 }
 

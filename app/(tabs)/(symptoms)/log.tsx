@@ -2,13 +2,17 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 
 import { TabScreen } from '@/components/TabScreen';
+import { Button } from '@/components/ui/Button';
 import { Card, CardHeader } from '@/components/ui/Card';
 import { Chip } from '@/components/ui/Chip';
 import { ChipRow } from '@/components/ui/ChipRow';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { ScreenTitle } from '@/components/ui/ScreenTitle';
+import { ICONS } from '@/features/quick-actions/icons';
 import { LogItem } from '@/features/symptoms/components/LogItem';
-import { TrendBars } from '@/features/symptoms/components/TrendBars';
-import { useDailyTrend, useSymptomLogs, useSymptomTypes } from '@/features/symptoms/hooks/useSymptoms';
+import { SymptomHero } from '@/features/symptoms/components/SymptomHero';
+import { useDailyTrend, useSymptomLogs, useSymptomTypes, useTrendByType } from '@/features/symptoms/hooks/useSymptoms';
+import { dayKey } from '@/utils/date';
 
 const TREND_DAYS = 14;
 
@@ -20,9 +24,32 @@ export default function LogScreen() {
   const typeId = types.some((t) => t.id === selectedId) ? selectedId : undefined;
   const logs = useSymptomLogs(typeId);
   const trend = useDailyTrend(typeId, TREND_DAYS);
+  const byType = useTrendByType(TREND_DAYS);
+  const today = dayKey(new Date());
+  const todayCount = logs.filter((l) => dayKey(new Date(l.loggedAt)) === today).length;
+  const selected = types.find((t) => t.id === typeId);
+
+  // Ohne angelegtes Symptom gibt es nichts zu zeigen: erst eins anlegen.
+  if (types.length === 0) {
+    return (
+      <TabScreen tab="log">
+        <ScreenTitle sub="Dein Schmerz- und Symptomtagebuch" title="Symptome" />
+        <Card>
+          <EmptyState
+            action={<Button label="Symptom anlegen" onPress={() => router.push('/symptom-type')} />}
+            body="Lege dein erstes Symptom an, zum Beispiel Knie, Kopfschmerz oder Nebenhöhlen. Danach trägst du hier Werte ein und siehst den Verlauf."
+            icon={ICONS.symptom}
+            title="Noch keine Symptome"
+          />
+        </Card>
+      </TabScreen>
+    );
+  }
 
   return (
     <TabScreen tab="log">
+      <ScreenTitle sub={`Letzte ${TREND_DAYS} Tage`} title={selected?.name ?? 'Alle Symptome'} />
+
       {/* Seitlich scrollbare Filterleiste: so passen auch viele Symptomtypen nebeneinander, ohne zu umbrechen. */}
       <ChipRow scroll>
         <Chip label="Alle" selected={typeId === undefined} onPress={() => setSelectedId(undefined)} />
@@ -36,15 +63,16 @@ export default function LogScreen() {
         ))}
       </ChipRow>
 
-      <Card>
-        <CardHeader sub="Höchster Wert pro Tag" title="Schmerz, 14 Tage" />
-        <TrendBars days={trend} />
-      </Card>
+      <SymptomHero byType={typeId === undefined && types.length > 1 ? byType : undefined} todayCount={todayCount} trend={trend} />
 
       <Card>
-        <CardHeader sub={logs.length === 0 ? undefined : `${logs.length} Einträge`} title="Einträge" />
+        <CardHeader
+          icon={ICONS.notes}
+          sub={logs.length === 0 ? undefined : `${logs.length} Einträge`}
+          title="Einträge"
+        />
         {logs.length === 0 ? (
-          <EmptyState body="Noch keine Einträge in diesem Filter." glyph="📓" title="Nichts geloggt" />
+          <EmptyState body="Noch keine Einträge in diesem Filter." icon={ICONS.notes} title="Nichts geloggt" />
         ) : (
           logs.map((log) => (
             <LogItem

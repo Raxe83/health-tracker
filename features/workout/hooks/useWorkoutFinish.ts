@@ -1,12 +1,12 @@
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
-import { Alert } from 'react-native';
 
 import { updatePlanItem } from '@/features/training/planRepository';
 import type { PlanSuggestion } from '../evaluate';
 import { finishSession } from '../sessionRepository';
 import { markOpenSetsDone } from '../setRepository';
 import type { ExerciseGroup, WorkoutDetail } from '../types';
+import { dialog, toast } from '@/features/feedback/feedback';
 
 export function useWorkoutFinish(detail: WorkoutDetail | null, reload: () => Promise<void>) {
   const db = useSQLiteContext();
@@ -19,7 +19,7 @@ export function useWorkoutFinish(detail: WorkoutDetail | null, reload: () => Pro
   const openLabel = openSets === 1 ? '1 Satz ist nicht abgehakt' : `${openSets} Sätze sind nicht abgehakt`;
   const explanation = 'Für Muskeln, Volumen und Bestwerte zählen nur abgehakte Sätze.';
 
-  const complete = async (countOpen: boolean) => {
+  const complete = async (countOpen: boolean, afterwards?: () => void) => {
     if (!detail) return;
     let finished = detail;
     if (countOpen) {
@@ -31,30 +31,37 @@ export function useWorkoutFinish(detail: WorkoutDetail | null, reload: () => Pro
       note: note.trim() || null,
     });
     setLoggedType(type);
+    toast.success('Training abgeschlossen');
+    if (afterwards) {
+      afterwards();
+      return;
+    }
     await reload();
   };
 
-  const finish = () => {
+  /** Schließt das Training ab. Mit afterwards geht es danach direkt weiter, z. B. zurück zum Training-Tab. */
+  const finish = (afterwards?: () => void) => {
     if (openSets === 0) {
-      complete(false);
+      complete(false, afterwards);
       return;
     }
-    Alert.alert(openLabel, explanation, [
+    dialog(openLabel, explanation, [
       { text: 'Abbrechen', style: 'cancel' },
-      { text: 'Nicht zählen', onPress: () => complete(false) },
-      { text: 'Als erledigt zählen', onPress: () => complete(true) },
+      { text: 'Nicht zählen', onPress: () => complete(false, afterwards) },
+      { text: 'Als erledigt zählen', onPress: () => complete(true, afterwards) },
     ]);
   };
 
   /** Für bereits abgeschlossene Einheiten, in denen das Abhaken vergessen wurde. */
   const countOpenSets = () => {
     if (!detail) return;
-    Alert.alert('Als erledigt zählen?', `${openLabel}. Sie werden mit den eingetragenen Werten gezählt.`, [
+    dialog('Als erledigt zählen?', `${openLabel}. Sie werden mit den eingetragenen Werten gezählt.`, [
       { text: 'Abbrechen', style: 'cancel' },
       {
         text: 'Zählen',
         onPress: async () => {
           await markOpenSetsDone(db, detail.session.id);
+          toast.success('Sätze gezählt');
           await reload();
         },
       },

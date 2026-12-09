@@ -6,6 +6,7 @@ import { getFood, setServing } from '../foodRepository';
 import { asMeal, dayKey, scaleMacros } from '../format';
 import { addMeal, deleteMeal, getMealEntry, updateMeal } from '../mealRepository';
 import type { Food, Macros, MealEntry, MealType } from '../types';
+import { toast } from '@/features/feedback/feedback';
 
 const DEFAULT_GRAMS = 100;
 
@@ -60,9 +61,11 @@ export function useMealForm({ foodId, entryId, meal: mealParam, day: dayParam }:
     if (!canSave) return;
     if (entry) {
       await updateMeal(db, entry, amount, meal ?? entry.meal);
+      toast.success('Eintrag aktualisiert');
       router.back();
     } else if (food) {
       if (meal) await addMeal(db, food, meal, day, amount);
+      toast.success(meal ? `${food.name} hinzugefügt` : 'Lebensmittel gespeichert');
       router.dismissAll();
     }
   };
@@ -70,6 +73,7 @@ export function useMealForm({ foodId, entryId, meal: mealParam, day: dayParam }:
   const remove = async () => {
     if (!entry) return;
     await deleteMeal(db, entry.id);
+    toast.deleted('Eintrag gelöscht');
     router.back();
   };
 

@@ -41,6 +41,10 @@ type Props = {
 };
 
 const BASE_HEIGHT = 400;
+// Kräftiger als die Kartenfläche, damit die Figur auf dunklem Grund klar erkennbar ist.
+const IDLE = '#3A3A42';
+// Hilfsmuskeln als mittleres Lime statt fast unsichtbarem Hauch.
+const SECONDARY = 'rgba(198,244,50,0.42)';
 
 export function BodyMap({ primary, secondary = [], height = 120 }: Props) {
   const { profile } = useProfile();
@@ -70,9 +74,9 @@ export function BodyMap({ primary, secondary = [], height = 120 }: Props) {
       <View style={{ width: figureWidth, height }}>
         <Body
           border="none"
-          colors={[colors.accentSoft, colors.accent]}
+          colors={[SECONDARY, colors.accent]}
           data={data}
-          defaultFill={colors.surfaceRaised}
+          defaultFill={IDLE}
           gender={profile.gender}
           scale={scale}
           side="front"
@@ -81,9 +85,9 @@ export function BodyMap({ primary, secondary = [], height = 120 }: Props) {
       <View style={{ width: figureWidth, height }}>
         <Body
           border="none"
-          colors={[colors.accentSoft, colors.accent]}
+          colors={[SECONDARY, colors.accent]}
           data={data}
-          defaultFill={colors.surfaceRaised}
+          defaultFill={IDLE}
           gender={profile.gender}
           scale={scale}
           side="back"

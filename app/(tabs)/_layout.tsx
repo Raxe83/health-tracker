@@ -1,84 +1,37 @@
-import { Tabs } from 'expo-router';
-import { SymbolView } from 'expo-symbols';
+import { NativeTabs } from 'expo-router/native-tabs';
 
 import { colors } from '@/constants/theme';
 
+/** Native Android-Tabbar. Jeder Tab ist ein eigener Stack und merkt sich seinen Stand. */
 export default function TabLayout() {
   return (
-    <Tabs
-      screenOptions={{
-        tabBarActiveTintColor: colors.accent,
-        tabBarInactiveTintColor: colors.textMuted,
-        tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border },
-        headerStyle: { backgroundColor: colors.bg },
-        headerTintColor: colors.text,
-        headerShadowVisible: false,
-      }}>
-      <Tabs.Screen
-        name="index"
-        options={{
-          title: 'Heute',
-          tabBarIcon: ({ color }) => (
-            <SymbolView
-              name={{ ios: 'house.fill', android: 'home', web: 'home' }}
-              tintColor={color}
-              size={26}
-            />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="training"
-        options={{
-          title: 'Training',
-          tabBarIcon: ({ color }) => (
-            <SymbolView
-              name={{ ios: 'dumbbell.fill', android: 'fitness_center', web: 'fitness_center' }}
-              tintColor={color}
-              size={26}
-            />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="nutrition"
-        options={{
-          title: 'Ernährung',
-          tabBarIcon: ({ color }) => (
-            <SymbolView
-              name={{ ios: 'fork.knife', android: 'restaurant', web: 'restaurant' }}
-              tintColor={color}
-              size={26}
-            />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="log"
-        options={{
-          title: 'Symptome',
-          tabBarIcon: ({ color }) => (
-            <SymbolView
-              name={{ ios: 'list.bullet', android: 'list', web: 'list' }}
-              tintColor={color}
-              size={26}
-            />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="account"
-        options={{
-          title: 'Account',
-          tabBarIcon: ({ color }) => (
-            <SymbolView
-              name={{ ios: 'person.fill', android: 'person', web: 'person' }}
-              tintColor={color}
-              size={26}
-            />
-          ),
-        }}
-      />
-    </Tabs>
+    <NativeTabs
+      backgroundColor={colors.surface}
+      iconColor={{ default: colors.textMuted, selected: colors.onAccent }}
+      indicatorColor={colors.accent}
+      labelStyle={{ default: { color: colors.textMuted }, selected: { color: colors.text, fontWeight: '700' } }}
+      labelVisibilityMode="labeled"
+      rippleColor={colors.accentSoft}>
+      <NativeTabs.Trigger name="(home)">
+        <NativeTabs.Trigger.Icon md="home" sf="house.fill" />
+        <NativeTabs.Trigger.Label>Heute</NativeTabs.Trigger.Label>
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="(training)">
+        <NativeTabs.Trigger.Icon md="fitness_center" sf="dumbbell.fill" />
+        <NativeTabs.Trigger.Label>Training</NativeTabs.Trigger.Label>
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="(nutrition)">
+        <NativeTabs.Trigger.Icon md="restaurant" sf="fork.knife" />
+        <NativeTabs.Trigger.Label>Ernährung</NativeTabs.Trigger.Label>
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="(symptoms)">
+        <NativeTabs.Trigger.Icon md="monitor_heart" sf="heart.text.square" />
+        <NativeTabs.Trigger.Label>Symptome</NativeTabs.Trigger.Label>
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="(account)">
+        <NativeTabs.Trigger.Icon md="person" sf="person.fill" />
+        <NativeTabs.Trigger.Label>Account</NativeTabs.Trigger.Label>
+      </NativeTabs.Trigger>
+    </NativeTabs>
   );
 }

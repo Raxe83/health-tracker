@@ -1,12 +1,16 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { Button } from '@/components/ui/Button';
 import { Card, SectionTitle } from '@/components/ui/Card';
 import { NumberField } from '@/components/ui/NumberField';
 import { ampel, colors, radius, spacing } from '@/constants/theme';
+import { AiThinking } from '@/features/ai/AiThinking';
 import { useRecipeCard } from '@/features/nutrition/hooks/useRecipeCard';
 import { speedLabel } from '@/features/nutrition/recipeCalc';
+
+const THINKING = ['Lese Zutaten und Mengen', 'Schätze das fertige Gericht', 'Teile auf eine Portion auf', 'Vergleiche mit deinen Werten'];
 
 const fmt = (n: number) => String(Math.round(n * 10) / 10).replace('.', ',');
 const grams = (n: number) => (n >= 1000 ? `${fmt(n / 1000)} kg` : `${Math.round(n)} g`);
@@ -46,12 +50,12 @@ export default function RecipeCardScreen() {
           </Text>
           <Button
             disabled={card.checking}
-            label={card.checking ? 'Die AI schätzt ...' : 'Nährwerte mit AI prüfen'}
+            label={card.check ? 'Erneut mit AI prüfen' : 'Nährwerte mit AI prüfen'}
             onPress={card.runCheck}
             variant="secondary"
           />
           {card.check && (
-            <View style={styles.check}>
+            <Animated.View entering={FadeInDown.duration(350)} key={card.check.kcal} style={styles.check}>
               <Text style={styles.checkTitle}>AI-Schätzung pro Portion</Text>
               <Text style={styles.text}>
                 {card.check.kcal} kcal, {fmt(card.check.protein)} g Protein, {fmt(card.check.carbs)} g KH, {fmt(card.check.fat)} g Fett
@@ -61,7 +65,7 @@ export default function RecipeCardScreen() {
                   ? 'Passt gut zu deinen berechneten Werten.'
                   : `Abweichung von ${diff > 0 ? '+' : ''}${diff} kcal. Prüfe die Mengen der Zutaten.`}
               </Text>
-            </View>
+            </Animated.View>
           )}
           {card.checkError && <Text style={styles.error}>{card.checkError}</Text>}
         </Card>
@@ -118,6 +122,7 @@ export default function RecipeCardScreen() {
           variant="secondary"
         />
       </ScrollView>
+      {card.checking && <AiThinking steps={THINKING} />}
     </View>
   );
 }

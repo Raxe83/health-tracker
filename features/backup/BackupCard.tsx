@@ -1,13 +1,15 @@
 import { reloadAppAsync } from 'expo';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
-import { Alert, StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
 import { Card, CardHeader } from '@/components/ui/Card';
 import { colors, typography } from '@/constants/theme';
+import { ICONS } from '@/features/quick-actions/icons';
 import { exportBackup, pickBackup, restoreBackup } from './backup';
 import { BackupError } from './checkBackup';
+import { dialog } from '@/features/feedback/feedback';
 
 /** Datensicherung im Account-Tab: alles exportieren und auf diesem oder einem anderen Gerät einspielen. */
 export function BackupCard() {
@@ -20,7 +22,7 @@ export function BackupCard() {
       await task();
     } catch (e) {
       console.warn(failure, e);
-      Alert.alert(failure, e instanceof BackupError ? e.message : 'Versuche es noch einmal.');
+      dialog(failure, e instanceof BackupError ? e.message : 'Versuche es noch einmal.');
     } finally {
       setBusy(false);
     }
@@ -30,16 +32,14 @@ export function BackupCard() {
     run(async () => {
       await restoreBackup(db, uri);
       // Neustart, damit Profil, Listen und Erinnerungen die neuen Daten laden.
-      Alert.alert('Daten importiert', 'Die App startet jetzt neu.', [{ text: 'OK', onPress: () => reloadAppAsync() }], {
-        cancelable: false,
-      });
+      dialog('Daten importiert', 'Die App startet jetzt neu.', [{ text: 'OK', onPress: () => reloadAppAsync() }]);
     }, 'Import fehlgeschlagen');
 
   const importData = () =>
     run(async () => {
       const uri = await pickBackup();
       if (!uri) return;
-      Alert.alert('Daten ersetzen?', 'Alle aktuellen Daten in dieser App werden durch die Sicherung ersetzt.', [
+      dialog('Daten ersetzen?', 'Alle aktuellen Daten in dieser App werden durch die Sicherung ersetzt.', [
         { text: 'Abbrechen', style: 'cancel' },
         { text: 'Ersetzen', style: 'destructive', onPress: () => restore(uri) },
       ]);
@@ -47,7 +47,7 @@ export function BackupCard() {
 
   return (
     <Card>
-      <CardHeader sub="Alles liegt nur auf diesem Handy" title="Datensicherung" />
+      <CardHeader icon={ICONS.backup} sub="Alles liegt nur auf diesem Handy" title="Datensicherung" />
       <Button
         disabled={busy}
         label="Daten exportieren"

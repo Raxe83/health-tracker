@@ -67,7 +67,7 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     gap: spacing.xs,
   },
-  notePinned: { borderLeftWidth: 3, borderLeftColor: colors.accent },
+  notePinned: { backgroundColor: colors.accentSoft },
   text: { color: colors.text, fontSize: 14, lineHeight: 20 },
   row: { flexDirection: 'row', gap: spacing.sm, justifyContent: 'space-between' },
   flex: { flex: 1 },

@@ -1,20 +1,18 @@
 import { useRouter } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
-import { Card, SectionTitle } from '@/components/ui/Card';
-import { MacroRing } from '@/features/nutrition/components/MacroRing';
-import { MusclesCard, WeekProgressCard } from '@/features/progress/components/ProgressSection';
 import { useProgress } from '@/features/progress/useProgress';
+import { ICONS } from '@/features/quick-actions/icons';
+import { colors } from '@/constants/theme';
 import { todaysPlanDay } from '@/features/schedule/logic';
 import { useWeek } from '@/features/schedule/useWeek';
 import { useStartPlanDay } from '@/features/workout/hooks/useStartPlanDay';
+import { DayOverview } from './DayOverview';
 import { StatTile } from './StatTile';
 import type { DashboardData } from './useDashboard';
 
-const RING_SIZE = 136;
-
-/** Kennzahlen des Tages: Ernährung, Trainingswoche mit Start-Button, belastete Muskeln, Gewicht. */
+/** Kennzahlen des Tages: Ernährung und Muskeln frei um den Körper, Trainingswoche mit Start-Button, Gewicht. */
 export function TodayDashboard({ data }: { data: DashboardData }) {
   const router = useRouter();
   const { eaten, goal, weight, active } = data;
@@ -25,35 +23,20 @@ export function TodayDashboard({ data }: { data: DashboardData }) {
 
   return (
     <>
-      <Card>
-        <SectionTitle>Ernährung heute</SectionTitle>
-        <Pressable onPress={() => router.push('/nutrition')} style={styles.rings}>
-          <MacroRing goal={goal.kcal} kind="kcal" size={RING_SIZE} value={eaten.kcal} />
-          <MacroRing goal={goal.protein} kind="protein" size={RING_SIZE} value={eaten.protein} />
-        </Pressable>
-      </Card>
+      <DayOverview eaten={eaten} goal={goal} progress={progress} />
 
-      <WeekProgressCard data={progress} />
-
-      {/* Eine Trainings-Aktion nur, wenn es etwas zu tun gibt: Training fortsetzen oder geplantes starten. */}
-      {active ? (
-        <Button
-          icon="▶"
-          label="Training fortsetzen"
-          onPress={() => router.push({ pathname: '/workout/[id]', params: { id: String(active.id) } })}
-        />
-      ) : todayPlan ? (
+      {/* Geplantes Training starten, solange keins läuft. Ein laufendes setzt der runde Button über dem Plus fort. */}
+      {!active && todayPlan && (
         <Button icon="▶" label={`Heute starten: ${todayPlan.dayName}`} onPress={() => startDay(todayPlan.dayId)} />
-      ) : null}
-
-      <MusclesCard data={progress} />
+      )}
 
       <View style={styles.row}>
         <StatTile
+          icon={ICONS.body}
           label="Gewicht"
           onPress={() => router.push('/body-entry')}
-          sub={weight ? 'Tippen zum Eintragen' : 'Noch keine Messung'}
-          value={weight ? `${weight.value} kg` : '-'}
+          sub={weight ? 'Tippen für neue Messung' : 'Noch keine Messung'}
+          value={weight ? `${String(weight.value).replace('.', ',')} kg` : '-'}
         />
       </View>
     </>
@@ -61,6 +44,5 @@ export function TodayDashboard({ data }: { data: DashboardData }) {
 }
 
 const styles = StyleSheet.create({
-  rings: { flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center' },
   row: { flexDirection: 'row' },
 });

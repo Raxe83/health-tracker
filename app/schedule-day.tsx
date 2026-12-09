@@ -4,6 +4,7 @@ import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { useCallback } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { SheetGrabber } from '@/components/ui/SheetGrabber';
 import { colors, radius, spacing } from '@/constants/theme';
 import { ICONS } from '@/features/quick-actions/icons';
 import { WEEKDAY_LONG } from '@/features/schedule/logic';
@@ -40,6 +41,7 @@ export default function ScheduleDayScreen() {
   return (
     <ScrollView contentContainerStyle={styles.content} style={styles.screen}>
       <Stack.Screen options={{ title: WEEKDAY_LONG[weekday] }} />
+      <SheetGrabber />
       <Option
         icon={ICONS.rest}
         meta="Erholung, zählt nicht zum Wochenziel"
@@ -95,7 +97,7 @@ function Option({ icon, name, meta, selected, onPress }: OptionProps) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  content: { padding: spacing.lg, gap: spacing.md, paddingBottom: spacing.xxl },
+  content: { padding: spacing.lg, paddingTop: 0, gap: spacing.md, paddingBottom: spacing.xxl },
   hint: { color: colors.textMuted, fontSize: 14, lineHeight: 20 },
   option: {
     flexDirection: 'row',

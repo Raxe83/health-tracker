@@ -1,18 +1,41 @@
-import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
+import { SymbolView } from 'expo-symbols';
+import { useEffect, useRef, type ComponentRef } from 'react';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { ampel, colors, radius, spacing } from '@/constants/theme';
+
+import { colors, radius, spacing } from '@/constants/theme';
+import { ICONS } from '@/features/quick-actions/icons';
 import type { ExerciseGroup } from '../types';
 
 type Props = {
   groups: ExerciseGroup[];
+  /** Erstes Bild je Übung (nach Übungs-ID), füllt die Kachel. */
+  images: Record<number, string>;
   selected: number;
   onSelect: (index: number) => void;
+  /** Gedrückt halten öffnet die Reihenfolge. */
+  onLongPress?: () => void;
+  /** Letzte Kachel mit Plus: eine weitere Übung hinzufügen. */
+  onAdd: () => void;
 };
 
-/** Übungsleiste: zeigt alle Übungen der Einheit mit Fortschritt, die gewählte ist hervorgehoben. */
-export function ExerciseStrip({ groups, selected, onSelect }: Props) {
+const TILE_WIDTH = 156;
+const TILE_HEIGHT = 116;
+
+/**
+ * Übungsleiste: jede Übung als Kachel mit ihrem Bild als Hintergrund, Name und Fortschritt darüber.
+ * Die gewählte Übung hat einen Akzentrahmen. Wechselt die Auswahl (auch automatisch), rollt die Leiste mit.
+ */
+export function ExerciseStrip({ groups, images, selected, onSelect, onLongPress, onAdd }: Props) {
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+
+  useEffect(() => {
+    scroll.current?.scrollTo({ x: Math.max(0, selected * (TILE_WIDTH + spacing.sm) - TILE_WIDTH / 2), animated: true });
+  }, [selected]);
+
   return (
     <ScrollView
+      ref={scroll}
       contentContainerStyle={styles.content}
       horizontal
       showsHorizontalScrollIndicator={false}
@@ -23,50 +46,82 @@ export function ExerciseStrip({ groups, selected, onSelect }: Props) {
         const skippedAll = planned.length === 0;
         const complete = !skippedAll && done === planned.length;
         const isSelected = index === selected;
+        const image = images[group.exerciseId];
         return (
           <Pressable
             accessibilityLabel={skippedAll ? `${group.name}, übersprungen` : `${group.name}, ${done} von ${planned.length} Sätzen`}
             accessibilityState={{ selected: isSelected }}
             key={group.sets[0].itemOrder}
+            onLongPress={onLongPress}
             onPress={() => onSelect(index)}
-            style={[
-              styles.tile,
-              isSelected && styles.tileSelected,
-              complete && !isSelected && styles.tileDone,
-              skippedAll && !isSelected && styles.tileSkipped,
-            ]}>
-            <Text numberOfLines={2} style={[styles.name, isSelected && styles.nameSelected]}>
+            style={[styles.tile, isSelected && styles.tileSelected, (complete || skippedAll) && !isSelected && styles.tileFaded]}>
+            {image ? <Image resizeMode="cover" source={{ uri: image }} style={StyleSheet.absoluteFill} /> : null}
+            <View style={[StyleSheet.absoluteFill, image ? styles.shade : null]} />
+            <Text numberOfLines={2} style={styles.name}>
               {group.name}
             </Text>
-            <Text style={[styles.progress, complete && styles.progressDone, isSelected && styles.nameSelected]}>
-              {skippedAll ? 'Übersprungen' : complete ? 'Fertig' : `${done}/${planned.length}`}
-            </Text>
+            <View
+              style={[
+                styles.badge,
+                complete && styles.badgeDone,
+                skippedAll && styles.badgeSkipped,
+                isSelected && !complete && styles.badgeSelected,
+              ]}>
+              <Text style={[styles.badgeText, (complete || (isSelected && !skippedAll)) && styles.badgeTextOn]}>
+                {skippedAll ? 'Übersprungen' : complete ? '✓ Fertig' : `${done}/${planned.length}`}
+              </Text>
+            </View>
           </Pressable>
         );
       })}
+      <Pressable accessibilityLabel="Übung hinzufügen" accessibilityRole="button" onPress={onAdd} style={styles.add}>
+        <SymbolView name={ICONS.plus} size={30} tintColor={colors.accent} />
+        <Text style={styles.addLabel}>Übung</Text>
+      </Pressable>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   strip: { flexGrow: 0 },
-  content: { gap: spacing.sm, paddingVertical: spacing.xs },
+  content: { gap: spacing.sm, paddingVertical: 2 },
   tile: {
-    width: 116,
-    minHeight: 68,
-    padding: spacing.md,
+    width: TILE_WIDTH,
+    height: TILE_HEIGHT,
+    padding: spacing.sm,
     borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    borderWidth: 2,
+    borderColor: 'transparent',
+    backgroundColor: colors.surfaceRaised,
     justifyContent: 'space-between',
-    gap: spacing.xs,
+    overflow: 'hidden',
   },
-  tileSelected: { backgroundColor: colors.accent, borderColor: colors.accent },
-  tileDone: { borderColor: ampel.good },
-  tileSkipped: { borderColor: ampel.same, opacity: 0.7 },
-  name: { color: colors.text, fontSize: 13, fontWeight: '600' },
-  nameSelected: { color: colors.onAccent },
-  progress: { color: colors.textMuted, fontSize: 12 },
-  progressDone: { color: ampel.good },
+  add: {
+    width: 84,
+    height: TILE_HEIGHT,
+    borderRadius: radius.md,
+    borderWidth: 2,
+    borderStyle: 'dashed',
+    borderColor: colors.borderStrong,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 2,
+  },
+  addLabel: { color: colors.accent, fontSize: 13, fontWeight: '700' },
+  tileSelected: { borderColor: colors.accent },
+  tileFaded: { opacity: 0.55 },
+  shade: { backgroundColor: 'rgba(0,0,0,0.55)' },
+  name: { color: '#FFFFFF', fontSize: 15, fontWeight: '700', lineHeight: 18 },
+  badge: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: radius.pill,
+    backgroundColor: 'rgba(0,0,0,0.45)',
+  },
+  badgeSelected: { backgroundColor: colors.accent },
+  badgeDone: { backgroundColor: colors.success },
+  badgeSkipped: { backgroundColor: 'rgba(0,0,0,0.6)' },
+  badgeText: { color: '#FFFFFF', fontSize: 12, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  badgeTextOn: { color: colors.onAccent },
 });

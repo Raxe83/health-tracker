@@ -45,13 +45,22 @@ export async function addExerciseToSession(
   sessionId: number,
   exercise: ExerciseRef,
   targets: PlanItemTargets,
+  /** Stelle in der Einheit, 0 = ganz vorne. Ohne Angabe oder hinter der letzten Übung kommt sie ans Ende. */
+  position?: number,
 ): Promise<void> {
-  const next = await db.getFirstAsync<{ n: number }>(
-    'SELECT COALESCE(MAX(item_order), -1) + 1 AS n FROM workout_set WHERE session_id = ?',
+  const rows = await db.getAllAsync<{ item_order: number }>(
+    'SELECT DISTINCT item_order FROM workout_set WHERE session_id = ? ORDER BY item_order',
     [sessionId],
   );
+  const orders = rows.map((r) => r.item_order);
+  const end = (orders.at(-1) ?? -1) + 1;
+  const order = position !== undefined && position < orders.length ? orders[Math.max(0, position)] : end;
   await db.withTransactionAsync(async () => {
-    await insertExerciseSets(db, sessionId, next?.n ?? 0, exercise, targets);
+    // Platz schaffen: alles ab der Zielstelle rutscht eine Position nach hinten.
+    if (order < end) {
+      await db.runAsync('UPDATE workout_set SET item_order = item_order + 1 WHERE session_id = ? AND item_order >= ?', [sessionId, order]);
+    }
+    await insertExerciseSets(db, sessionId, order, exercise, targets);
   });
 }
 

@@ -1,7 +1,10 @@
+import type { SymbolViewProps } from 'expo-symbols';
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { colors, elevation, radius, spacing, typography } from '@/constants/theme';
+import { IconBadge } from './IconBadge';
 
 type CardProps = {
   children: ReactNode;
@@ -9,10 +12,19 @@ type CardProps = {
   hero?: boolean;
   /** Kompakterer Innenabstand für Listenzeilen und dichte Stapel. */
   dense?: boolean;
+  /** Zusätzlicher Stil, z. B. flex: 1, damit die Karte den freien Platz füllt. */
+  style?: StyleProp<ViewStyle>;
 };
 
-export function Card({ children, hero, dense }: CardProps) {
-  return <View style={[styles.card, dense && styles.dense, hero && styles.hero]}>{children}</View>;
+/** Karten gleiten beim Erscheinen sanft von unten herein. */
+const ENTER = FadeInDown.duration(320);
+
+export function Card({ children, hero, dense, style }: CardProps) {
+  return (
+    <Animated.View entering={ENTER} style={[styles.card, dense && styles.dense, hero && styles.hero, style]}>
+      {children}
+    </Animated.View>
+  );
 }
 
 /** Kleine Großbuchstaben-Beschriftung über einer Sektion. Für kurze, beschreibende Überschriften. */
@@ -28,12 +40,15 @@ type HeaderProps = {
   action?: ReactNode;
   /** Tippen auf die ganze Zeile öffnet in der Regel die zugehörige Übersicht. */
   onPress?: () => void;
+  /** Symbol links vom Titel, immer in der Akzentfarbe. */
+  icon?: SymbolViewProps['name'];
 };
 
 /** Titelzeile mit kräftigerem Titel und optionaler Aktion rechts. Ersetzt handgebaute Köpfe in vielen Karten. */
-export function CardHeader({ title, sub, action, onPress }: HeaderProps) {
+export function CardHeader({ title, sub, action, onPress, icon }: HeaderProps) {
   const content = (
     <View style={styles.header}>
+      {icon ? <IconBadge icon={icon} shape="square" size={38} /> : null}
       <View style={styles.headerText}>
         <Text style={styles.headerTitle}>{title}</Text>
         {sub ? <Text style={styles.headerSub}>{sub}</Text> : null}
